@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   try {
     const { imageBase64, mimeType, note } = req.body || {};
 
-    const promptText = `You are a nutrition tracker assistant. Estimate the meal shown in the photo and/or described in the note.
+    const promptText = `You are a nutrition tracker assistant. Estimate the food, drink, protein shake, or liquid shown in the photo and/or described in the note. If a nutrition label or front-of-pack numbers are visible (e.g. "17g protein / 109 kcal"), use those exact figures per serving unless the note says otherwise. Account for liquid calories (milk, juice, coffee drinks, alcohol, shakes).
 User note: "${note || "None"}"
 
 Return ONLY valid JSON with these exact keys (no markdown fences, no extra text):
