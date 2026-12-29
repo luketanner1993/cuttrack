@@ -8,32 +8,79 @@
   <title>CutTrack</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background-color: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .ring-transition { transition: stroke-dashoffset 0.5s ease-out; }
-    .bar-transition { transition: width 0.4s ease-out; }
+    body {
+      background-color: #09090b;
+      background-image: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08), transparent 45%);
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .ring-transition { transition: stroke-dashoffset 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .bar-transition { transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* Hero Snap Button Glow & Pulse */
+    @keyframes snapGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.45), 0 8px 20px rgba(0, 0, 0, 0.5); }
+      50% { box-shadow: 0 0 28px rgba(52, 211, 153, 0.75), 0 8px 24px rgba(16, 185, 129, 0.35); }
+    }
+    .snap-btn {
+      background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%);
+      animation: snapGlow 2.6s ease-in-out infinite;
+      transition: transform 0.12s ease;
+    }
+    .snap-btn:active { transform: scale(0.95); }
+
+    /* Goal Hit Pulse */
+    @keyframes goalPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); box-shadow: 0 0 24px rgba(56, 189, 248, 0.45); }
+      100% { transform: scale(1); }
+    }
+    .goal-pop { animation: goalPop 0.6s ease-out; }
+
+    /* Toast Slide */
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+    }
+    .toast-anim { animation: toastIn 2.8s ease-in-out forwards; }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
   </style>
 </head>
-<body class="min-h-screen pb-28">
+<body class="min-h-screen pb-32">
+  <canvas id="confettiCanvas"></canvas>
+  <div id="toastBanner" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[110] bg-zinc-900/95 border border-emerald-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap"></div>
+
   <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
 
     <!-- Header + Rotating Motivation -->
     <header class="flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-bold tracking-tight text-white">CutTrack</h1>
-        <p id="dailyQuote" class="text-xs font-medium text-emerald-400">Lock in today.</p>
+        <h1 class="text-xl font-extrabold tracking-tight text-white">Cut<span class="text-emerald-400">Track</span></h1>
+        <p id="dailyQuote" class="text-xs font-medium text-emerald-400/90">Lock in today.</p>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openHistory()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
+        <button onclick="openHistory()" class="text-xs bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white active:scale-95 transition">
           History
         </button>
-        <button onclick="openSettings()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
+        <button onclick="openSettings()" class="text-xs bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white active:scale-95 transition">
           Settings
         </button>
       </div>
     </header>
 
     <!-- Streak + Monthly Cheat Day Shield -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+    <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div id="streakIcon" class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg">🔥</div>
@@ -46,7 +93,7 @@
             <p id="streakSub" class="text-[11px] text-zinc-500">Log your first meal to start your streak</p>
           </div>
         </div>
-        <button id="cheatDayBtn" onclick="openCheatModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
+        <button id="cheatDayBtn" onclick="openCheatModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 transition">
           Cheat Day (1/1)
         </button>
       </div>
@@ -54,10 +101,10 @@
     </section>
 
     <!-- Main Calorie Ring -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex items-center justify-between">
+    <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 flex items-center justify-between shadow-lg">
       <div>
         <p class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Remaining Today</p>
-        <p id="calsRemaining" class="text-4xl font-extrabold text-white mt-1">2,100</p>
+        <p id="calsRemaining" class="text-4xl font-extrabold text-white mt-1 tabular-nums">2,100</p>
         <p id="calsSub" class="text-xs text-zinc-400 mt-1">0 eaten · 2,100 goal</p>
       </div>
       <div class="relative w-24 h-24">
@@ -72,46 +119,46 @@
     </section>
 
     <!-- Protein Target -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+    <section id="proteinCard" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-2 shadow-lg transition">
       <div class="flex justify-between items-baseline">
         <span class="text-sm font-semibold text-white">Protein Target</span>
         <span id="proteinText" class="text-xs font-medium text-emerald-400">0g / 160g</span>
       </div>
       <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
-        <div id="proteinBar" class="bar-transition h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+        <div id="proteinBar" class="bar-transition h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full" style="width: 0%"></div>
       </div>
       <p id="proteinLeft" class="text-[11px] text-zinc-400">160g to go</p>
     </section>
 
     <!-- Water Intake -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+    <section id="waterCard" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg transition">
       <div class="flex justify-between items-baseline">
         <span class="text-sm font-semibold text-white">Water Intake</span>
         <span id="waterText" class="text-xs font-medium text-sky-400">0.0L / 3.0L</span>
       </div>
       <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
-        <div id="waterBar" class="bar-transition h-full bg-sky-500 rounded-full" style="width: 0%"></div>
+        <div id="waterBar" class="bar-transition h-full bg-gradient-to-r from-sky-500 to-cyan-300 rounded-full" style="width: 0%"></div>
       </div>
       <div class="flex gap-1.5">
         <input id="customWaterInput" type="number" step="50" min="0" placeholder="Enter ml (e.g. 350)" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
-        <button onclick="addWaterFromInput()" class="px-4 text-xs font-bold py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950">+ Add</button>
+        <button onclick="addWaterFromInput()" class="px-4 text-xs font-bold py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 transition text-zinc-950">+ Add</button>
       </div>
       <div class="grid grid-cols-4 gap-1.5">
-        <button onclick="addWater(50)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+50ml</button>
-        <button onclick="addWater(250)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+250ml</button>
-        <button onclick="addWater(500)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+500ml</button>
-        <button onclick="addWater(-50)" class="text-xs font-medium py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:bg-zinc-800 text-zinc-400">-50ml</button>
+        <button onclick="addWater(50)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition text-sky-300">+50ml</button>
+        <button onclick="addWater(250)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition text-sky-300">+250ml</button>
+        <button onclick="addWater(500)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition text-sky-300">+500ml</button>
+        <button onclick="addWater(-50)" class="text-xs font-medium py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:bg-zinc-800 active:scale-95 transition text-zinc-400">-50ml</button>
       </div>
     </section>
 
     <!-- Weight & Progress -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+    <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-sm font-semibold text-white">Weight Progress</span>
           <p id="weightSummary" class="text-xs text-zinc-400 mt-0.5">—</p>
         </div>
-        <button onclick="logWeightPrompt()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
+        <button onclick="logWeightPrompt()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 active:scale-95 transition">
           + Weigh-in
         </button>
       </div>
@@ -122,7 +169,7 @@
     </section>
 
     <!-- Quick-Add Saved Meals -->
-    <section id="favSection" class="hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+    <section id="favSection" class="hidden bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-2 shadow-lg">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold text-white">Quick-Add Favourites</h2>
         <span class="text-[11px] text-zinc-500">Tap to log</span>
@@ -131,7 +178,7 @@
     </section>
 
     <!-- Today's Meals -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+    <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold text-white">Logged Today</h2>
         <button onclick="clearMeals()" class="text-[11px] text-zinc-500 hover:text-zinc-300">Clear</button>
@@ -140,7 +187,7 @@
         <p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>
       </div>
       <div class="pt-1 border-t border-zinc-800/80">
-        <button id="doneEatingBtn" onclick="toggleDayDone()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">
+        <button id="doneEatingBtn" onclick="toggleDayDone()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition text-zinc-200 border border-zinc-700">
           ✓ Done Eating for Today
         </button>
         <p id="doneEatingNote" class="hidden text-[11px] text-emerald-400 text-center mt-1.5">Day locked in! Tap above if you need to add a late snack.</p>
@@ -148,15 +195,20 @@
     </section>
   </div>
 
-  <!-- Bottom Floating Camera & Note Bar -->
-  <div class="fixed bottom-0 inset-x-0 bg-zinc-950/90 backdrop-blur border-t border-zinc-800 p-3">
-    <div class="max-w-md mx-auto flex items-center gap-2">
+  <!-- Hero Bottom Floating Action Bar -->
+  <div class="fixed bottom-0 inset-x-0 bg-zinc-950/85 backdrop-blur-md border-t border-zinc-800/80 px-4 py-3 z-40">
+    <div class="max-w-md mx-auto flex items-center gap-3">
       <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
-      <button onclick="document.getElementById('photoInput').click()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg">
-        📷 Snap Meal
+      <button onclick="document.getElementById('photoInput').click()" class="snap-btn flex-1 text-zinc-950 font-extrabold text-sm tracking-wide py-3.5 rounded-2xl flex items-center justify-center gap-2.5 border border-emerald-300/60">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+          <circle cx="12" cy="13" r="3.5"/>
+        </svg>
+        <span>SNAP MEAL</span>
       </button>
-      <button onclick="openMealModal()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm px-4 py-3 rounded-2xl flex items-center justify-center gap-1.5 border border-zinc-700">
-        🎙️ Note
+      <button onclick="openMealModal()" class="bg-zinc-900 hover:bg-zinc-800 active:scale-95 transition text-white font-semibold text-sm px-4 py-3.5 rounded-2xl flex items-center justify-center gap-1.5 border border-zinc-700 shadow-lg">
+        <span>🎙️</span>
+        <span class="text-xs">Note</span>
       </button>
     </div>
   </div>
@@ -417,6 +469,66 @@
     let pendingMimeType = null;
     let editingMealIndex = null;
 
+    // Celebration Helpers (Confetti + Toast + Card Pop)
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden", "toast-anim");
+      void el.offsetWidth;
+      el.classList.add("toast-anim");
+      setTimeout(() => el.classList.add("hidden"), 2900);
+    }
+
+    function popCard(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("goal-pop");
+      void el.offsetWidth;
+      el.classList.add("goal-pop");
+    }
+
+    function launchConfetti(colors = ["#10b981", "#38bdf8", "#facc15", "#f4f4f5"]) {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 70 }, () => ({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 140,
+        y: canvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -Math.random() * 11 - 4,
+        size: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        life: 95
+      }));
+
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of pieces) {
+          if (p.life <= 0) continue;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35;
+          p.rot += p.vrot;
+          p.life--;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / 95);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        }
+        if (alive) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(frame);
+    }
+
     function todayKey() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -433,7 +545,6 @@
       return `${d.getFullYear()}-${d.getMonth() + 1}`;
     }
 
-    // Automatic midnight rollover
     function checkDailyRollover() {
       const today = todayKey();
       if (!state.history || typeof state.history !== "object") state.history = {};
@@ -557,11 +668,11 @@
       const pPct = Math.min(100, Math.round((protein / state.proteinGoal) * 100));
       document.getElementById("proteinText").textContent = `${protein}g / ${state.proteinGoal}g`;
       document.getElementById("proteinBar").style.width = `${pPct}%`;
-      document.getElementById("proteinLeft").textContent = protein >= state.proteinGoal ? "Protein target hit! 💪" : `${state.proteinGoal - protein}g to go`;
+      document.getElementById("proteinLeft").textContent = protein >= state.proteinGoal ? "Protein target smashed! 💪" : `${state.proteinGoal - protein}g to go`;
 
       const wGoal = state.waterGoal || 3000;
       const wPct = Math.min(100, Math.round((state.waterMl / wGoal) * 100));
-      document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(wGoal / 1000).toFixed(1)}L`;
+      document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(wGoal / 1000).toFixed(1)}L${wPct >= 100 ? ' 💧' : ''}`;
       document.getElementById("waterBar").style.width = `${wPct}%`;
 
       if (state.weights.length > 0) {
@@ -594,7 +705,7 @@
       } else {
         btn.textContent = "Cheat Day (1/1)";
         btn.disabled = false;
-        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25";
+        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 transition";
         badge.classList.add("hidden");
       }
 
@@ -612,13 +723,12 @@
       }
       strip.innerHTML = stripHtml;
 
-      // Saved Favorites
       const favSection = document.getElementById("favSection");
       const favList = document.getElementById("favList");
       if (state.favorites && state.favorites.length > 0) {
         favSection.classList.remove("hidden");
         favList.innerHTML = state.favorites.map((f, i) => `
-          <button onclick="quickAddFav(${i})" class="shrink-0 bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 rounded-xl px-3 py-2 text-left">
+          <button onclick="quickAddFav(${i})" class="shrink-0 bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 active:scale-95 transition rounded-xl px-3 py-2 text-left">
             <p class="text-xs font-semibold text-white whitespace-nowrap">${f.mealName}</p>
             <p class="text-[10px] text-zinc-400">${f.calories} kcal · <span class="text-emerald-400">${f.proteinGrams}g P</span></p>
           </button>
@@ -627,13 +737,12 @@
         favSection.classList.add("hidden");
       }
 
-      // Meals list (tap to edit)
       const mealList = document.getElementById("mealList");
       if (state.meals.length === 0) {
         mealList.innerHTML = `<p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>`;
       } else {
         mealList.innerHTML = state.meals.map((m, i) => `
-          <button onclick="openEditMealModal(${i})" class="w-full text-left flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 rounded-xl px-3 py-2.5">
+          <button onclick="openEditMealModal(${i})" class="w-full text-left flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 active:scale-[0.98] transition rounded-xl px-3 py-2.5">
             <div>
               <p class="font-semibold text-white text-xs">${m.mealName}</p>
               <p class="text-[11px] text-zinc-400">${m.shortTip || "Tap to edit or save favourite"}</p>
@@ -646,16 +755,15 @@
         `).join("");
       }
 
-      // Done Eating button
       const doneBtn = document.getElementById("doneEatingBtn");
       const doneNote = document.getElementById("doneEatingNote");
       if (state.dayCompleted) {
         doneBtn.textContent = "Reopen Today's Log";
-        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 active:scale-95 transition";
         doneNote.classList.remove("hidden");
       } else {
         doneBtn.textContent = "✓ Done Eating for Today";
-        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700";
+        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 active:scale-95 transition";
         doneNote.classList.add("hidden");
       }
     }
@@ -673,6 +781,8 @@
           mealCount: state.meals.length,
           cheatDay: state.cheatDayActiveToday
         };
+        launchConfetti(["#10b981", "#34d399", "#facc15", "#f4f4f5"]);
+        showToast("🔥 Day locked in! Streak protected.");
       }
       saveState();
     }
@@ -710,16 +820,27 @@
       };
       if (!state.favorites.some(f => f.mealName.toLowerCase() === m.mealName.toLowerCase())) {
         state.favorites.unshift(m);
+        showToast("⭐ Saved to Quick-Add Favourites!");
       }
       saveState();
       closeEditMealModal();
     }
+    function checkProteinCelebration(prevProtein) {
+      const newProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+      if (prevProtein < state.proteinGoal && newProtein >= state.proteinGoal) {
+        launchConfetti(["#10b981", "#34d399", "#f4f4f5"]);
+        popCard("proteinCard");
+        showToast("💪 Protein target smashed!");
+      }
+    }
     function quickAddFav(idx) {
       const fav = state.favorites[idx];
       if (!fav) return;
+      const prevProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
       state.meals.unshift(Object.assign({}, fav));
       recordDailyActivity();
       saveState();
+      checkProteinCelebration(prevProtein);
     }
 
     function openHistory() {
@@ -767,7 +888,7 @@
           const imported = JSON.parse(e.target.result);
           state = Object.assign({}, DEFAULT_STATE, imported);
           saveState();
-          alert("Backup restored successfully!");
+          showToast("✅ Backup restored!");
           closeSettings();
         } catch {
           alert("Invalid backup file.");
@@ -777,8 +898,15 @@
     }
 
     function addWater(ml) {
-      state.waterMl = Math.max(0, (state.waterMl || 0) + ml);
+      const wGoal = state.waterGoal || 3000;
+      const prev = state.waterMl || 0;
+      state.waterMl = Math.max(0, prev + ml);
       saveState();
+      if (prev < wGoal && state.waterMl >= wGoal) {
+        launchConfetti(["#38bdf8", "#0ea5e9", "#bae6fd", "#f4f4f5"]);
+        popCard("waterCard");
+        showToast("💧 Water goal smashed!");
+      }
     }
     function addWaterFromInput() {
       const input = document.getElementById("customWaterInput");
@@ -854,6 +982,7 @@
       const note = document.getElementById("mealNote").value.trim();
       const status = document.getElementById("analyzeStatus");
       const btn = document.getElementById("analyzeBtn");
+      const prevProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
       status.classList.remove("hidden");
       status.textContent = "Analyzing with Gemini...";
       btn.disabled = true;
@@ -864,6 +993,7 @@
         recordDailyActivity();
         saveState();
         closeMealModal();
+        checkProteinCelebration(prevProtein);
       } catch (err) {
         status.textContent = "Could not reach /api/analyze. Logging sample estimate.";
         setTimeout(() => {
@@ -876,6 +1006,7 @@
           recordDailyActivity();
           saveState();
           closeMealModal();
+          checkProteinCelebration(prevProtein);
         }, 1200);
       } finally {
         btn.disabled = false;
@@ -890,6 +1021,7 @@
       recordDailyActivity();
       saveState();
       closeCheatModal();
+      showToast("🛡️ Cheat Day Shield activated!");
     }
 
     function openSettings() {
