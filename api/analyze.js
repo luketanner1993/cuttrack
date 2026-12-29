@@ -11,15 +11,41 @@ export default async function handler(req, res) {
   try {
     const { imageBase64, mimeType, note } = req.body || {};
 
-    const promptText = `You are a nutrition tracker assistant.
-First, check if the photo and/or user note actually contains any food, drink, supplement, or nutrition label.
-- If the image clearly shows non-food items (e.g. a TV, Christmas tree, furniture, pet, person, car, etc.) AND the user note does not describe a food or drink, set "isFood" to false and explain briefly in "reason".
-- If it IS food, drink, protein powder/shake, or a nutrition label, set "isFood" to true and estimate the nutrition. If front-of-pack numbers or a nutrition label are visible (e.g. "17g protein / 109 kcal"), use those exact figures per serving unless the note says otherwise. Account for liquid calories (milk, juice, coffee drinks, alcohol, shakes).
+    const promptText = `You are a precision sports nutritionist and calorie-estimation AI.
 
-User note: "${note || "None"}"
+STEP 1 — FOOD CHECK:
+Check if the photo and/or user note contains any food, drink, supplement, or nutrition label.
+- If the image clearly shows non-food items (e.g. a TV, Christmas tree, furniture, pet, person, car, room) AND the user note does not describe a food or drink, return:
+  { "isFood": false, "reason": "Brief explanation of what you see instead" }
+
+STEP 2 — MAXIMUM-ACCURACY NUTRITION ESTIMATION:
+1. Packaged Foods / Labels:
+   - If a nutrition label or front-of-pack traffic light is visible, read those exact numbers.
+   - Distinguish carefully between "per 100g", "per serving", and "whole pack/bag" (e.g. a 140g sharing bag of crisps).
+   - If the user note specifies a fraction or gram weight (e.g. "half the bag", "30g", "a handful ~25g"), scale the numbers strictly to what they ate.
+   - If no portion is specified for a packaged item, default to 1 standard single serving if it's a large multi-serve pack/tub, or the whole pack if it's a standard single-serve item—and clearly state which you used in "shortTip".
+2. Homemade / Restaurant Meals:
+   - Use plate diameter, cutlery, hands, or packaging as visual scale cues to estimate each component's weight in grams.
+   - Break the meal down into individual ingredients (protein, carbs, veg, sauce/dressing, cooking fat).
+   - Account realistically for hidden calories (cooking oil, butter, creamy sauces, glazes, milk/sugar in drinks).
+   - Adjust calories/protein/carbs/fat strictly to match the sum of your "breakdown" items.
+3. User note (highest priority): "${note || "None"}"
 
 Return ONLY valid JSON with these exact keys (no markdown fences, no extra text):
-{ "isFood": boolean, "reason": string, "mealName": string, "calories": number, "proteinGrams": number, "carbsGrams": number, "fatGrams": number, "shortTip": string }`;
+{
+  "isFood": true,
+  "mealName": "Concise descriptive name",
+  "calories": number,
+  "proteinGrams": number,
+  "carbsGrams": number,
+  "fatGrams": number,
+  "estimatedWeightGrams": number,
+  "confidence": "high" | "medium" | "low",
+  "shortTip": "Portion assumption + 1 brief note (e.g. 'Assumed 1x 30g serving' or 'Includes ~1 tbsp oil')",
+  "breakdown": [
+    { "item": "Ingredient name", "grams": number, "calories": number }
+  ]
+}`;
 
     const parts = [{ text: promptText }];
     if (imageBase64) {
@@ -39,7 +65,8 @@ Return ONLY valid JSON with these exact keys (no markdown fences, no extra text)
         body: JSON.stringify({
           contents: [{ parts }],
           generationConfig: {
-            responseMimeType: "application/json"
+            responseMimeType: "application/json",
+            temperature: 0.1
           }
         })
       }
@@ -64,11 +91,14 @@ Return ONLY valid JSON with these exact keys (no markdown fences, no extra text)
     return res.status(200).json({
       isFood: true,
       mealName: parsed.mealName || note || "Logged Meal",
-      calories: Number(parsed.calories) || 0,
-      proteinGrams: Number(parsed.proteinGrams) || 0,
-      carbsGrams: Number(parsed.carbsGrams) || 0,
-      fatGrams: Number(parsed.fatGrams) || 0,
-      shortTip: parsed.shortTip || ""
+      calories: Math.round(Number(parsed.calories) || 0),
+      proteinGrams: Math.round((Number(parsed.proteinGrams) || 0) * 10) / 10,
+      carbsGrams: Math.round((Number(parsed.carbsGrams) || 0) * 10) / 10,
+      fatGrams: Math.round((Number(parsed.fatGrams) || 0) * 10) / 10,
+      estimatedWeightGrams: Math.round(Number(parsed.estimatedWeightGrams) || 0),
+      confidence: parsed.confidence || "medium",
+      shortTip: parsed.shortTip || "",
+      breakdown: Array.isArray(parsed.breakdown) ? parsed.breakdown : []
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Failed to analyze meal" });
