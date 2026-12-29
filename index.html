@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>CutTrack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .ring-transition { transition: stroke-dashoffset 0.5s ease-out; }
+    .bar-transition { transition: width 0.4s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+  <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+    <!-- Header + Rotating Motivation -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">CutTrack</h1>
+        <p id="dailyQuote" class="text-xs font-medium text-emerald-400">Lock in today.</p>
+      </div>
+      <button onclick="openSettings()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
+        Settings
+      </button>
+    </header>
+
+    <!-- Streak + Monthly Cheat Day Shield -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="streakIcon" class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg">🔥</div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="streakCount" class="text-lg font-bold text-white">12</span>
+              <span class="text-xs font-medium text-zinc-400">Day Streak</span>
+              <span id="shieldBadge" class="hidden text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full">🛡️ Shielded</span>
+            </div>
+            <p class="text-[11px] text-zinc-500">Keep logging daily to protect your streak</p>
+          </div>
+        </div>
+        <button id="cheatDayBtn" onclick="openCheatModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
+          Cheat Day (1/1)
+        </button>
+      </div>
+      <div id="weekStrip" class="grid grid-cols-7 gap-1.5 text-center pt-1"></div>
+    </section>
+
+    <!-- Main Calorie Ring -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Remaining Today</p>
+        <p id="calsRemaining" class="text-4xl font-extrabold text-white mt-1">2,100</p>
+        <p id="calsSub" class="text-xs text-zinc-400 mt-1">0 eaten · 2,100 goal</p>
+      </div>
+      <div class="relative w-24 h-24">
+        <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" stroke="#27272a" stroke-width="10" fill="none" />
+          <circle id="calRing" class="ring-transition" cx="50" cy="50" r="42" stroke="#10b981" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span id="calPct" class="text-sm font-bold text-white">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Protein Target -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+      <div class="flex justify-between items-baseline">
+        <span class="text-sm font-semibold text-white">Protein Target</span>
+        <span id="proteinText" class="text-xs font-medium text-emerald-400">0g / 160g</span>
+      </div>
+      <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
+        <div id="proteinBar" class="bar-transition h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+      </div>
+      <p id="proteinLeft" class="text-[11px] text-zinc-400">160g to go</p>
+    </section>
+
+    <!-- Water Intake -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-baseline">
+        <span class="text-sm font-semibold text-white">Water Intake</span>
+        <span id="waterText" class="text-xs font-medium text-sky-400">0.0L / 3.0L</span>
+      </div>
+      <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
+        <div id="waterBar" class="bar-transition h-full bg-sky-500 rounded-full" style="width: 0%"></div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="addWater(250)" class="flex-1 text-xs font-semibold py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+250ml</button>
+        <button onclick="addWater(500)" class="flex-1 text-xs font-semibold py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+500ml</button>
+        <button onclick="resetWater()" class="px-3 text-xs font-medium py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400">Reset</button>
+      </div>
+    </section>
+
+    <!-- Weight & Progress -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-sm font-semibold text-white">Weight Progress</span>
+          <p id="weightSummary" class="text-xs text-zinc-400 mt-0.5">87.0 kg → 79.0 kg goal</p>
+        </div>
+        <button onclick="logWeightPrompt()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
+          + Weigh-in
+        </button>
+      </div>
+      <div class="flex items-center justify-between text-xs bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3 py-2">
+        <span class="text-zinc-400">Latest change</span>
+        <span id="weightChange" class="font-semibold text-emerald-400">—</span>
+      </div>
+    </section>
+
+    <!-- Today's Meals -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Logged Today</h2>
+        <button onclick="clearMeals()" class="text-[11px] text-zinc-500 hover:text-zinc-300">Clear</button>
+      </div>
+      <div id="mealList" class="space-y-2 text-xs text-zinc-400">
+        <p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Floating Camera & Note Bar -->
+  <div class="fixed bottom-0 inset-x-0 bg-zinc-950/90 backdrop-blur border-t border-zinc-800 p-3">
+    <div class="max-w-md mx-auto flex items-center gap-2">
+      <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+      <button onclick="document.getElementById('photoInput').click()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg">
+        📷 Snap Meal
+      </button>
+      <button onclick="openMealModal()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm px-4 py-3 rounded-2xl flex items-center justify-center gap-1.5 border border-zinc-700">
+        🎙️ Note
+      </button>
+    </div>
+  </div>
+
+  <!-- Meal Logger Modal -->
+  <div id="mealModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Log Meal with Gemini</h3>
+        <button onclick="closeMealModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <img id="previewImg" class="hidden w-full h-44 object-cover rounded-xl border border-zinc-800" alt="Meal preview" />
+      <div class="space-y-2">
+        <label class="text-xs font-medium text-zinc-400">Add context (e.g. "cooked in 1 tbsp olive oil, half portion of rice")</label>
+        <div class="flex gap-2">
+          <input id="mealNote" type="text" placeholder="Describe meal or extras..." class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <button onclick="startVoiceInput()" class="px-3.5 rounded-xl bg-zinc-800 border border-zinc-700 text-white hover:bg-zinc-700" title="Voice input">🎙️</button>
+        </div>
+      </div>
+      <p id="analyzeStatus" class="hidden text-xs text-emerald-400"></p>
+      <button id="analyzeBtn" onclick="submitMeal()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm py-3 rounded-xl">
+        Analyze & Log Meal
+      </button>
+    </div>
+  </div>
+
+  <!-- Cheat Day Modal -->
+  <div id="cheatModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <h3 class="text-base font-bold text-white">Activate Monthly Cheat Day?</h3>
+      <p class="text-xs text-zinc-400">This locks your <span class="text-sky-300 font-semibold">1/1 monthly shield</span> and protects your streak today. It resets on the 1st of next month.</p>
+      <div class="flex gap-2">
+        <button onclick="closeCheatModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 text-sm font-medium">Cancel</button>
+        <button onclick="activateCheatDay()" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-zinc-950 text-sm font-bold">Activate Shield</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Daily Targets</h3>
+        <button onclick="closeSettings()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-zinc-400">Daily Calorie Goal</label>
+          <input id="setCals" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="text-zinc-400">Daily Protein Goal (g)</label>
+          <input id="setProtein" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="text-zinc-400">Goal Weight (kg)</label>
+          <input id="setGoalWeight" type="number" step="0.1" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="resetDemoCheatDay()" class="flex-1 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-medium">Reset Cheat Day</button>
+        <button onclick="saveSettings()" class="flex-1 py-2 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold">Save Targets</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUOTES = ["Lock in today.", "Hit the protein.", "One meal at a time.", "Trust the process.", "Small wins compound.", "Stay sharp today."];
+    const DEFAULT_STATE = {
+      calGoal: 2100,
+      proteinGoal: 160,
+      waterGoal: 3000,
+      waterMl: 0,
+      goalWeight: 79.0,
+      weights: [87.0],
+      streak: 12,
+      cheatDayUsedMonth: null,
+      cheatDayActiveToday: false,
+      meals: []
+    };
+
+    let state = JSON.parse(localStorage.getItem("cuttrack_state")) || DEFAULT_STATE;
+    let pendingImageBase64 = null;
+    let pendingMimeType = null;
+
+    function saveState() {
+      localStorage.setItem("cuttrack_state", JSON.stringify(state));
+      render();
+    }
+
+    function currentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}`;
+    }
+
+    function render() {
+      const eaten = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
+      const protein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+      const remaining = Math.max(0, state.calGoal - eaten);
+      const calPct = Math.min(100, Math.round((eaten / state.calGoal) * 100));
+
+      document.getElementById("dailyQuote").textContent = QUOTES[new Date().getDate() % QUOTES.length];
+      document.getElementById("calsRemaining").textContent = remaining.toLocaleString();
+      document.getElementById("calsSub").textContent = `${eaten.toLocaleString()} eaten · ${state.calGoal.toLocaleString()} goal`;
+      document.getElementById("calPct").textContent = `${calPct}%`;
+      const circ = 263.89;
+      document.getElementById("calRing").style.strokeDashoffset = circ - (circ * calPct) / 100;
+
+      const pPct = Math.min(100, Math.round((protein / state.proteinGoal) * 100));
+      document.getElementById("proteinText").textContent = `${protein}g / ${state.proteinGoal}g`;
+      document.getElementById("proteinBar").style.width = `${pPct}%`;
+      document.getElementById("proteinLeft").textContent = protein >= state.proteinGoal ? "Protein target hit! 💪" : `${state.proteinGoal - protein}g to go`;
+
+      const wPct = Math.min(100, Math.round((state.waterMl / state.waterGoal) * 100));
+      document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(state.waterGoal / 1000).toFixed(1)}L`;
+      document.getElementById("waterBar").style.width = `${wPct}%`;
+
+      const latestW = state.weights[state.weights.length - 1];
+      document.getElementById("weightSummary").textContent = `${latestW.toFixed(1)} kg → ${state.goalWeight.toFixed(1)} kg goal`;
+      if (state.weights.length >= 2) {
+        const diff = latestW - state.weights[state.weights.length - 2];
+        document.getElementById("weightChange").textContent = `${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg`;
+      } else {
+        document.getElementById("weightChange").textContent = "First weigh-in logged";
+      }
+
+      document.getElementById("streakCount").textContent = state.streak;
+      const usedThisMonth = state.cheatDayUsedMonth === currentMonthKey();
+      const btn = document.getElementById("cheatDayBtn");
+      const badge = document.getElementById("shieldBadge");
+      if (usedThisMonth) {
+        btn.textContent = "Used (0/1)";
+        btn.disabled = true;
+        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed";
+        badge.classList.remove("hidden");
+      } else {
+        btn.textContent = "Cheat Day (1/1)";
+        btn.disabled = false;
+        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25";
+        badge.classList.add("hidden");
+      }
+
+      const days = ["M", "T", "W", "T", "F", "S", "S"];
+      const strip = document.getElementById("weekStrip");
+      strip.innerHTML = days.map((d, i) => {
+        const active = i < 6 || state.meals.length > 0 || state.cheatDayActiveToday;
+        return `<div class="py-1.5 rounded-lg text-[10px] font-bold ${active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${d}</div>`;
+      }).join("");
+
+      const mealList = document.getElementById("mealList");
+      if (state.meals.length === 0) {
+        mealList.innerHTML = `<p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>`;
+      } else {
+        mealList.innerHTML = state.meals.map((m, i) => `
+          <div class="flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3 py-2.5">
+            <div>
+              <p class="font-semibold text-white text-xs">${m.mealName}</p>
+              <p class="text-[11px] text-zinc-400">${m.shortTip || ""}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-bold text-white text-xs">${m.calories} kcal</p>
+              <p class="text-[11px] text-emerald-400">${m.proteinGrams}g protein</p>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function addWater(ml) { state.waterMl += ml; saveState(); }
+    function resetWater() { state.waterMl = 0; saveState(); }
+    function clearMeals() { if (confirm("Clear today's logged meals?")) { state.meals = []; saveState(); } }
+
+    function logWeightPrompt() {
+      const val = prompt("Enter your current weight (kg):", state.weights[state.weights.length - 1]);
+      const num = parseFloat(val);
+      if (!isNaN(num) && num > 20 && num < 300) {
+        state.weights.push(num);
+        saveState();
+      }
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      pendingMimeType = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        pendingImageBase64 = dataUrl.split(",")[1];
+        const img = document.getElementById("previewImg");
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        openMealModal();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openMealModal() { document.getElementById("mealModal").classList.remove("hidden"); }
+    function closeMealModal() {
+      document.getElementById("mealModal").classList.add("hidden");
+      document.getElementById("analyzeStatus").classList.add("hidden");
+      document.getElementById("mealNote").value = "";
+      pendingImageBase64 = null;
+      document.getElementById("previewImg").classList.add("hidden");
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Voice input isn't supported in this browser—just type your note instead.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-GB";
+      recognition.onresult = (e) => {
+        document.getElementById("mealNote").value = e.results[0][0].transcript;
+      };
+      recognition.start();
+    }
+
+    async function analyzeMealWithGemini(imageBase64, mimeType, note) {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64, mimeType, note })
+      });
+      if (!res.ok) throw new Error("API error");
+      return await res.json();
+    }
+
+    async function submitMeal() {
+      const note = document.getElementById("mealNote").value.trim();
+      const status = document.getElementById("analyzeStatus");
+      const btn = document.getElementById("analyzeBtn");
+      status.classList.remove("hidden");
+      status.textContent = "Analyzing with Gemini...";
+      btn.disabled = true;
+
+      try {
+        const result = await analyzeMealWithGemini(pendingImageBase64, pendingMimeType, note);
+        state.meals.unshift(result);
+        saveState();
+        closeMealModal();
+      } catch (err) {
+        status.textContent = "Could not reach /api/analyze (expected when testing locally before Vercel deploy). Logging sample estimate.";
+        setTimeout(() => {
+          state.meals.unshift({
+            mealName: note || "Logged Meal (Demo)",
+            calories: 480,
+            proteinGrams: 38,
+            shortTip: "Connect on Vercel for live Gemini estimates"
+          });
+          saveState();
+          closeMealModal();
+        }, 1200);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openCheatModal() { document.getElementById("cheatModal").classList.remove("hidden"); }
+    function closeCheatModal() { document.getElementById("cheatModal").classList.add("hidden"); }
+    function activateCheatDay() {
+      state.cheatDayUsedMonth = currentMonthKey();
+      state.cheatDayActiveToday = true;
+      saveState();
+      closeCheatModal();
+    }
+
+    function openSettings() {
+      document.getElementById("setCals").value = state.calGoal;
+      document.getElementById("setProtein").value = state.proteinGoal;
+      document.getElementById("setGoalWeight").value = state.goalWeight;
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+    function closeSettings() { document.getElementById("settingsModal").classList.add("hidden"); }
+    function saveSettings() {
+      state.calGoal = Number(document.getElementById("setCals").value) || 2100;
+      state.proteinGoal = Number(document.getElementById("setProtein").value) || 160;
+      state.goalWeight = Number(document.getElementById("setGoalWeight").value) || 79.0;
+      saveState();
+      closeSettings();
+    }
+    function resetDemoCheatDay() {
+      state.cheatDayUsedMonth = null;
+      state.cheatDayActiveToday = false;
+      saveState();
+      closeSettings();
+    }
+
+    render();
+  </script>
+</body>
+</html>
