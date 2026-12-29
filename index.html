@@ -1075,8 +1075,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageBase64, mimeType, note })
       });
-      if (!res.ok) throw new Error("API error");
-      return await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
     }
 
     async function submitMeal() {
@@ -1101,21 +1104,8 @@
         closeMealModal();
         checkProteinCelebration(prevProtein);
       } catch (err) {
-        status.textContent = "Could not reach /api/analyze. Logging sample estimate.";
-        setTimeout(() => {
-          state.meals.unshift({
-            mealName: note || "Logged Meal (Demo)",
-            calories: 480,
-            proteinGrams: 38,
-            carbsGrams: 42,
-            fatGrams: 16,
-            shortTip: "Check Vercel logs if live API fails"
-          });
-          recordDailyActivity();
-          saveState();
-          closeMealModal();
-          checkProteinCelebration(prevProtein);
-        }, 1200);
+        status.textContent = `❌ Error: ${err.message}`;
+        showToast("❌ Analysis failed — nothing logged");
       } finally {
         btn.disabled = false;
       }
