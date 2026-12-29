@@ -92,10 +92,15 @@
       <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
         <div id="waterBar" class="bar-transition h-full bg-sky-500 rounded-full" style="width: 0%"></div>
       </div>
-      <div class="flex gap-2">
-        <button onclick="addWater(250)" class="flex-1 text-xs font-semibold py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+250ml</button>
-        <button onclick="addWater(500)" class="flex-1 text-xs font-semibold py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+500ml</button>
-        <button onclick="resetWater()" class="px-3 text-xs font-medium py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400">Reset</button>
+      <div class="flex gap-1.5">
+        <input id="customWaterInput" type="number" step="50" min="0" placeholder="Enter ml (e.g. 350)" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+        <button onclick="addWaterFromInput()" class="px-4 text-xs font-bold py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950">+ Add</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button onclick="addWater(50)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+50ml</button>
+        <button onclick="addWater(250)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+250ml</button>
+        <button onclick="addWater(500)" class="text-xs font-semibold py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300">+500ml</button>
+        <button onclick="addWater(-50)" class="text-xs font-medium py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:bg-zinc-800 text-zinc-400">-50ml</button>
       </div>
     </section>
 
@@ -435,7 +440,6 @@
       if (!Array.isArray(state.favorites)) state.favorites = [];
 
       if (state.lastDate && state.lastDate !== today) {
-        // Archive previous day if anything was logged
         if ((state.meals && state.meals.length > 0) || state.waterMl > 0 || state.cheatDayActiveToday) {
           const totalCals = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
           const totalProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
@@ -447,7 +451,6 @@
             cheatDay: state.cheatDayActiveToday
           };
         }
-        // Reset daily counters for the new day
         state.meals = [];
         state.waterMl = 0;
         state.dayCompleted = false;
@@ -773,7 +776,18 @@
       reader.readAsText(file);
     }
 
-    function addWater(ml) { state.waterMl += ml; saveState(); }
+    function addWater(ml) {
+      state.waterMl = Math.max(0, (state.waterMl || 0) + ml);
+      saveState();
+    }
+    function addWaterFromInput() {
+      const input = document.getElementById("customWaterInput");
+      const ml = parseInt(input.value, 10);
+      if (!isNaN(ml) && ml !== 0) {
+        addWater(ml);
+        input.value = "";
+      }
+    }
     function resetWater() { state.waterMl = 0; saveState(); }
     function clearMeals() { if (confirm("Clear today's logged meals?")) { state.meals = []; saveState(); } }
 
