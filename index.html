@@ -1090,6 +1090,11 @@
 
       try {
         const result = await analyzeMealWithGemini(pendingImageBase64, pendingMimeType, note);
+        if (result.isFood === false) {
+          status.textContent = `⚠️ ${result.reason || "No food or drink detected."}`;
+          showToast("⚠️ Not food — nothing logged");
+          return;
+        }
         state.meals.unshift(result);
         recordDailyActivity();
         saveState();
