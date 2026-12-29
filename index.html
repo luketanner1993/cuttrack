@@ -189,7 +189,6 @@
         <button onclick="clearMeals()" class="text-[11px] text-zinc-500 hover:text-zinc-300">Clear</button>
       </div>
 
-      <!-- Category Tabs -->
       <div class="grid grid-cols-5 gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800/80 text-[10px] font-bold">
         <button onclick="setMealTab('all')" data-tab="all" class="meal-tab py-1.5 rounded-lg transition">All</button>
         <button onclick="setMealTab('breakfast')" data-tab="breakfast" class="meal-tab py-1.5 rounded-lg transition">Breakf.</button>
@@ -227,29 +226,26 @@
     </div>
   </div>
 
-  <!-- MULTI-STEP CAL AI-STYLE ONBOARDING WIZARD -->
-  <div id="onboardingModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex flex-col justify-between p-6 max-w-md mx-auto w-full">
-    <!-- Top Back Arrow + Progress Bar + Counter -->
+  <!-- 8-STEP CAL AI-STYLE ONBOARDING WIZARD -->
+  <div id="onboardingModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex flex-col justify-between p-6 max-w-md mx-auto w-full overflow-y-auto">
     <div class="space-y-4">
       <div class="flex items-center gap-3">
         <button id="obBackBtn" onclick="prevObStep()" class="w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-white font-bold active:scale-90 transition">←</button>
         <div class="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden">
-          <div id="obProgress" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 14%"></div>
+          <div id="obProgress" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 12%"></div>
         </div>
-        <span id="obStepCounter" class="text-xs font-bold text-zinc-400 tabular-nums">1/7</span>
+        <span id="obStepCounter" class="text-xs font-bold text-zinc-400 tabular-nums">1/8</span>
       </div>
     </div>
 
-    <!-- Step Content Area -->
-    <div id="obStepContent" class="flex-1 flex flex-col justify-center py-6 space-y-6"></div>
+    <div id="obStepContent" class="flex-1 flex flex-col justify-center py-6 space-y-5"></div>
 
-    <!-- Bottom Big Continue Button -->
     <button id="obNextBtn" onclick="nextObStep()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] transition text-zinc-950 font-black text-base py-4 rounded-2xl shadow-lg shadow-emerald-500/20">
       Continue
     </button>
   </div>
 
-  <!-- Edit Meal Modal with Portion Scaler + Ingredient Breakdown -->
+  <!-- Edit Meal Modal -->
   <div id="editMealModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 my-auto">
       <div class="flex items-center justify-between">
@@ -260,7 +256,6 @@
         <button onclick="closeEditMealModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
       </div>
 
-      <!-- Portion Scaler -->
       <div class="space-y-2 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
         <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">How much did you eat?</p>
         <div class="grid grid-cols-4 gap-1.5">
@@ -275,7 +270,6 @@
         </div>
       </div>
 
-      <!-- AI Ingredient Breakdown -->
       <div id="editBreakdownWrap" class="hidden bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3 space-y-1.5">
         <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">AI Ingredient Breakdown</p>
         <div id="editBreakdownList" class="space-y-1 text-[11px] text-zinc-300"></div>
@@ -346,7 +340,6 @@
       </div>
       <img id="previewImg" class="hidden w-full h-44 object-cover rounded-xl border border-zinc-800" alt="Meal preview" />
 
-      <!-- Category Picker -->
       <div class="grid grid-cols-4 gap-1.5 text-[11px] font-bold">
         <button type="button" onclick="selectLogCategory('breakfast')" data-cat="breakfast" class="log-cat-btn py-2 rounded-xl border transition">Breakfast</button>
         <button type="button" onclick="selectLogCategory('lunch')" data-cat="lunch" class="log-cat-btn py-2 rounded-xl border transition">Lunch</button>
@@ -354,7 +347,6 @@
         <button type="button" onclick="selectLogCategory('snacks')" data-cat="snacks" class="log-cat-btn py-2 rounded-xl border transition">Snacks</button>
       </div>
 
-      <!-- Quick Accuracy Chips -->
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="appendNote('ate half the pack')" class="text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-full border border-zinc-700">+ Ate ½</button>
         <button type="button" onclick="appendNote('cooked in 1 tbsp oil')" class="text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-full border border-zinc-700">+ Cooked in oil</button>
@@ -402,6 +394,7 @@
             <select id="setGender" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-white">
               <option value="male">Male</option>
               <option value="female">Female</option>
+              <option value="other">Prefer not to say</option>
             </select>
           </div>
           <div>
@@ -413,14 +406,25 @@
             <input id="setHeight" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
           </div>
         </div>
-        <div>
-          <label class="text-zinc-400">Activity Level</label>
-          <select id="setActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
-            <option value="1.2">Sedentary</option>
-            <option value="1.375">Lightly active</option>
-            <option value="1.55">Moderately active</option>
-            <option value="1.725">Very active</option>
-          </select>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Activity Level</label>
+            <select id="setActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-white">
+              <option value="1.2">Sedentary</option>
+              <option value="1.375">Lightly active</option>
+              <option value="1.55">Moderately active</option>
+              <option value="1.725">Very active</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-zinc-400">Weekly Pace</label>
+            <select id="setPace" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-white">
+              <option value="0.25">0.25 kg / wk</option>
+              <option value="0.5">0.5 kg / wk</option>
+              <option value="0.75">0.75 kg / wk</option>
+              <option value="1">1.0 kg / wk</option>
+            </select>
+          </div>
         </div>
         <button type="button" onclick="recalcFromSettings()" class="w-full py-2 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold hover:bg-sky-500/25">
           ✨ Recalculate Deficit
@@ -469,7 +473,10 @@
       gender: "male",
       age: 33,
       heightCm: 175,
+      weightUnit: "kg",
+      heightUnit: "cm",
       activity: 1.55,
+      paceKgPerWeek: 0.5,
       calGoal: 2100,
       proteinGoal: 160,
       waterGoal: 3000,
@@ -498,7 +505,30 @@
 
     // Onboarding wizard temp state
     let obStep = 1;
-    let obData = { name: "", dob: "1993-01-01", gender: "male", weight: 87.0, goalWeight: 79.0, heightCm: 175, activity: 1.55 };
+    let obData = { name: "", dob: "1993-01-01", gender: "male", weight: 89.2, goalWeight: 79.0, heightCm: 175, weightUnit: "kg", heightUnit: "cm", activity: 1.55, paceKgPerWeek: 0.5 };
+
+    // Unit conversion helpers
+    const KG_TO_LB = 2.20462262;
+    function kgToStoneObj(kg) {
+      const totalLbs = kg * KG_TO_LB;
+      const st = Math.floor(totalLbs / 14);
+      const lb = +(totalLbs - st * 14).toFixed(1);
+      return { st, lb };
+    }
+    function formatWeight(kg, unit) {
+      if (unit === "lb") return `${(kg * KG_TO_LB).toFixed(1)} lb`;
+      if (unit === "st") {
+        const { st, lb } = kgToStoneObj(kg);
+        return `${st} st ${lb} lb`;
+      }
+      return `${kg.toFixed(1)} kg`;
+    }
+    function cmToFtIn(cm) {
+      const totalIn = cm / 2.54;
+      const ft = Math.floor(totalIn / 12);
+      const inch = Math.round(totalIn - ft * 12);
+      return inch === 12 ? { ft: ft + 1, inch: 0 } : { ft, inch };
+    }
 
     function guessMealCategory() {
       const h = new Date().getHours();
@@ -515,49 +545,115 @@
       return Math.max(12, Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000)));
     }
 
-    function computeTargets(gender, age, heightCm, weight, activity) {
-      const bmr = gender === "male"
-        ? (10 * weight) + (6.25 * heightCm) - (5 * age) + 5
-        : (10 * weight) + (6.25 * heightCm) - (5 * age) - 161;
+    function computeTargets(gender, age, heightCm, weight, activity, paceKgPerWeek = 0.5) {
+      const bmrBase = (10 * weight) + (6.25 * heightCm) - (5 * age);
+      let bmr = bmrBase - 78; // neutral midpoint for 'other' / prefer not to say
+      let minSafe = 1350;
+      if (gender === "male") { bmr = bmrBase + 5; minSafe = 1500; }
+      else if (gender === "female") { bmr = bmrBase - 161; minSafe = 1200; }
+
       const tdee = bmr * activity;
-      const minSafe = gender === "male" ? 1500 : 1200;
-      const cals = Math.max(minSafe, Math.round((tdee - 500) / 10) * 10);
+      const dailyDeficit = Math.round(paceKgPerWeek * 1100); // 0.5kg/wk ≈ 550 kcal/day
+      const rawCals = Math.round((tdee - dailyDeficit) / 10) * 10;
+      const cals = Math.max(minSafe, rawCals);
+      const hitFloor = rawCals < minSafe;
       const protein = Math.round(weight * 1.8);
-      return { cals, protein, waterL: 3.0 };
+      return { cals, protein, waterL: 3.0, hitFloor, minSafe };
     }
 
-    // ---- MULTI-STEP ONBOARDING ----
+    // ---- 8-STEP ONBOARDING ----
     function openOnboarding() {
       obStep = 1;
       obData = {
         name: state.name || "",
         dob: state.dob || "1993-01-01",
         gender: state.gender || "male",
-        weight: state.weights.length ? state.weights[state.weights.length - 1] : 87.0,
+        weight: state.weights.length ? state.weights[state.weights.length - 1] : 89.2,
         goalWeight: state.goalWeight || 79.0,
         heightCm: state.heightCm || 175,
-        activity: state.activity || 1.55
+        weightUnit: state.weightUnit || "kg",
+        heightUnit: state.heightUnit || "cm",
+        activity: state.activity || 1.55,
+        paceKgPerWeek: state.paceKgPerWeek || 0.5
       };
       document.getElementById("onboardingModal").classList.remove("hidden");
       renderObStep();
     }
 
-    function reopenOnboarding() {
-      closeSettings();
-      openOnboarding();
+    function reopenOnboarding() { closeSettings(); openOnboarding(); }
+
+    function setObWeightFromInput(field, unit) {
+      if (unit === "kg") {
+        const v = parseFloat(document.getElementById("wizWeightInput").value);
+        if (!isNaN(v) && v >= 25 && v <= 300) obData[field] = +v.toFixed(1);
+      } else if (unit === "lb") {
+        const v = parseFloat(document.getElementById("wizWeightInput").value);
+        if (!isNaN(v) && v >= 55 && v <= 660) obData[field] = +(v / KG_TO_LB).toFixed(1);
+      } else if (unit === "st") {
+        const st = parseFloat(document.getElementById("wizStInput").value) || 0;
+        const lb = parseFloat(document.getElementById("wizLbInput").value) || 0;
+        const totalKg = (st * 14 + lb) / KG_TO_LB;
+        if (totalKg >= 25 && totalKg <= 300) obData[field] = +totalKg.toFixed(1);
+      }
+      renderObStep();
+    }
+
+    function stepObWeight(field, deltaKg) {
+      obData[field] = Math.min(300, Math.max(25, +(obData[field] + deltaKg).toFixed(1)));
+      renderObStep();
+    }
+
+    function renderWeightStep(field, title, subtitle) {
+      const unit = obData.weightUnit;
+      const valKg = obData[field];
+      const delta = unit === "lb" ? +(0.1 / KG_TO_LB) : 0.1;
+
+      const unitToggle = `
+        <div class="grid grid-cols-3 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
+          ${[["kg", "kg"], ["lb", "lbs"], ["st", "st / lb"]].map(([u, label]) => `
+            <button type="button" onclick="obData.weightUnit='${u}';renderObStep()" class="py-1.5 rounded-lg transition ${unit === u ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400'}">${label}</button>
+          `).join("")}
+        </div>`;
+
+      let inputArea = "";
+      if (unit === "st") {
+        const { st, lb } = kgToStoneObj(valKg);
+        inputArea = `
+          <div class="flex items-center justify-center gap-2 bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
+            <input id="wizStInput" type="number" inputmode="numeric" value="${st}" onchange="setObWeightFromInput('${field}','st')" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none focus:border-emerald-500" />
+            <span class="text-sm font-bold text-zinc-400">st</span>
+            <input id="wizLbInput" type="number" step="0.1" inputmode="decimal" value="${lb}" onchange="setObWeightFromInput('${field}','st')" class="w-24 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none focus:border-emerald-500" />
+            <span class="text-sm font-bold text-zinc-400">lb</span>
+          </div>`;
+      } else {
+        const displayVal = unit === "lb" ? (valKg * KG_TO_LB).toFixed(1) : valKg.toFixed(1);
+        inputArea = `
+          <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
+            <button type="button" onclick="stepObWeight('${field}', -${delta})" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">−</button>
+            <div class="flex items-baseline justify-center gap-1">
+              <input id="wizWeightInput" type="number" step="0.1" inputmode="decimal" value="${displayVal}" onchange="setObWeightFromInput('${field}','${unit}')" class="w-32 bg-transparent text-center text-5xl font-black text-white tabular-nums outline-none focus:text-emerald-400" />
+              <span class="text-lg font-bold text-zinc-400">${unit}</span>
+            </div>
+            <button type="button" onclick="stepObWeight('${field}', ${delta})" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">+</button>
+          </div>
+          <p class="text-[11px] text-zinc-500 text-center">Tap the number to type exact decimals (e.g. 89.2), or use − / + for 0.1 steps.</p>`;
+      }
+
+      return `
+        <div>
+          <h2 class="text-3xl font-black text-white tracking-tight">${title}</h2>
+          <p class="text-sm text-zinc-400 mt-1.5">${subtitle}</p>
+        </div>
+        ${unitToggle}
+        ${inputArea}`;
     }
 
     function renderObStep() {
       const content = document.getElementById("obStepContent");
-      const progress = document.getElementById("obProgress");
-      const counter = document.getElementById("obStepCounter");
-      const backBtn = document.getElementById("obBackBtn");
-      const nextBtn = document.getElementById("obNextBtn");
-
-      progress.style.width = `${Math.round((obStep / 7) * 100)}%`;
-      counter.textContent = `${obStep}/7`;
-      backBtn.style.visibility = obStep === 1 ? "hidden" : "visible";
-      nextBtn.textContent = obStep === 7 ? "Start My Cut 🚀" : "Continue";
+      document.getElementById("obProgress").style.width = `${Math.round((obStep / 8) * 100)}%`;
+      document.getElementById("obStepCounter").textContent = `${obStep}/8`;
+      document.getElementById("obBackBtn").style.visibility = obStep === 1 ? "hidden" : "visible";
+      document.getElementById("obNextBtn").textContent = obStep === 8 ? "Start My Cut 🚀" : "Continue";
 
       if (obStep === 1) {
         content.innerHTML = `
@@ -579,63 +675,52 @@
         content.innerHTML = `
           <div>
             <h2 class="text-3xl font-black text-white tracking-tight">Choose your sex</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Used to calculate your resting metabolic rate accurately.</p>
+            <p class="text-sm text-zinc-400 mt-1.5">Helps refine your resting metabolic rate.</p>
           </div>
           <div class="space-y-3">
-            <button onclick="obData.gender='male';renderObStep()" class="w-full py-5 rounded-2xl text-xl font-extrabold border-2 transition active:scale-[0.98] ${obData.gender==='male' ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-white border-zinc-800'}">Male</button>
-            <button onclick="obData.gender='female';renderObStep()" class="w-full py-5 rounded-2xl text-xl font-extrabold border-2 transition active:scale-[0.98] ${obData.gender==='female' ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-white border-zinc-800'}">Female</button>
+            ${[["male", "Male"], ["female", "Female"], ["other", "Prefer not to say"]].map(([v, label]) => `
+              <button type="button" onclick="obData.gender='${v}';renderObStep()" class="w-full py-4 rounded-2xl text-lg font-extrabold border-2 transition active:scale-[0.98] ${obData.gender===v ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-white border-zinc-800'}">${label}</button>
+            `).join("")}
           </div>`;
       } else if (obStep === 3) {
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Current weight</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Pick the closest value; you can weigh in anytime.</p>
-          </div>
-          <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
-            <button onclick="obData.weight=Math.max(30, +(obData.weight-0.5).toFixed(1));renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">−</button>
-            <div class="text-center">
-              <span class="text-5xl font-black text-white tabular-nums">${obData.weight.toFixed(1)}</span>
-              <span class="text-lg font-bold text-zinc-400 ml-1">kg</span>
-            </div>
-            <button onclick="obData.weight=Math.min(250, +(obData.weight+0.5).toFixed(1));renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">+</button>
-          </div>
-          <div class="grid grid-cols-4 gap-2">
-            ${[65, 75, 85, 95].map(w => `<button onclick="obData.weight=${w};renderObStep()" class="py-2.5 rounded-full text-xs font-bold border transition ${Math.round(obData.weight)===w ? 'bg-white text-zinc-950 border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-800'}">${w} kg</button>`).join("")}
-          </div>`;
+        content.innerHTML = renderWeightStep("weight", "Current weight", "Enter your exact starting weight.");
       } else if (obStep === 4) {
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Goal weight</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Where do you want to land?</p>
-          </div>
-          <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
-            <button onclick="obData.goalWeight=Math.max(30, +(obData.goalWeight-0.5).toFixed(1));renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">−</button>
-            <div class="text-center">
-              <span class="text-5xl font-black text-emerald-400 tabular-nums">${obData.goalWeight.toFixed(1)}</span>
-              <span class="text-lg font-bold text-zinc-400 ml-1">kg</span>
-            </div>
-            <button onclick="obData.goalWeight=Math.min(250, +(obData.goalWeight+0.5).toFixed(1));renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">+</button>
-          </div>
-          <div class="grid grid-cols-4 gap-2">
-            ${[60, 70, 79, 85].map(w => `<button onclick="obData.goalWeight=${w};renderObStep()" class="py-2.5 rounded-full text-xs font-bold border transition ${Math.round(obData.goalWeight)===w ? 'bg-white text-zinc-950 border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-800'}">${w} kg</button>`).join("")}
-          </div>`;
+        content.innerHTML = renderWeightStep("goalWeight", "Goal weight", "Where do you want to land?");
       } else if (obStep === 5) {
+        const unit = obData.heightUnit;
+        const unitToggle = `
+          <div class="grid grid-cols-2 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
+            <button type="button" onclick="obData.heightUnit='cm';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='cm'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">cm</button>
+            <button type="button" onclick="obData.heightUnit='ft';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='ft'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">ft / in</button>
+          </div>`;
+        let hInput = "";
+        if (unit === "ft") {
+          const { ft, inch } = cmToFtIn(obData.heightCm);
+          hInput = `
+            <div class="flex items-center justify-center gap-2 bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
+              <input id="wizFtInput" type="number" inputmode="numeric" value="${ft}" onchange="obData.heightCm=Math.round((parseFloat(this.value||0)*12+parseFloat(document.getElementById('wizInInput').value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" />
+              <span class="text-sm font-bold text-zinc-400">ft</span>
+              <input id="wizInInput" type="number" inputmode="numeric" value="${inch}" onchange="obData.heightCm=Math.round((parseFloat(document.getElementById('wizFtInput').value||0)*12+parseFloat(this.value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" />
+              <span class="text-sm font-bold text-zinc-400">in</span>
+            </div>`;
+        } else {
+          hInput = `
+            <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
+              <button type="button" onclick="obData.heightCm=Math.max(120,obData.heightCm-1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">−</button>
+              <div class="flex items-baseline justify-center gap-1">
+                <input type="number" inputmode="numeric" value="${obData.heightCm}" onchange="obData.heightCm=Math.min(230,Math.max(120,parseInt(this.value||175,10)));renderObStep()" class="w-28 bg-transparent text-center text-5xl font-black text-white tabular-nums outline-none" />
+                <span class="text-lg font-bold text-zinc-400">cm</span>
+              </div>
+              <button type="button" onclick="obData.heightCm=Math.min(230,obData.heightCm+1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">+</button>
+            </div>`;
+        }
         content.innerHTML = `
           <div>
             <h2 class="text-3xl font-black text-white tracking-tight">Your height</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Pick the closest value; you can change it later.</p>
+            <p class="text-sm text-zinc-400 mt-1.5">Pick your height in cm or feet & inches.</p>
           </div>
-          <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
-            <button onclick="obData.heightCm=Math.max(120, obData.heightCm-1);renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">−</button>
-            <div class="text-center">
-              <span class="text-5xl font-black text-white tabular-nums">${obData.heightCm}</span>
-              <span class="text-lg font-bold text-zinc-400 ml-1">cm</span>
-            </div>
-            <button onclick="obData.heightCm=Math.min(230, obData.heightCm+1);renderObStep()" class="w-14 h-14 rounded-full bg-zinc-800 text-3xl font-bold text-white active:scale-90 transition">+</button>
-          </div>
-          <div class="grid grid-cols-4 gap-2">
-            ${[155, 165, 175, 185].map(h => `<button onclick="obData.heightCm=${h};renderObStep()" class="py-2.5 rounded-full text-xs font-bold border transition ${obData.heightCm===h ? 'bg-white text-zinc-950 border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-800'}">${h} cm</button>`).join("")}
-          </div>`;
+          ${unitToggle}
+          ${hInput}`;
       } else if (obStep === 6) {
         const opts = [
           { v: 1.2, t: "Sedentary", d: "Desk job, minimal exercise" },
@@ -650,23 +735,45 @@
           </div>
           <div class="space-y-2.5">
             ${opts.map(o => `
-              <button onclick="obData.activity=${o.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.activity===o.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}">
+              <button type="button" onclick="obData.activity=${o.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.activity===o.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}">
                 <p class="text-base font-extrabold text-white">${o.t}</p>
                 <p class="text-xs text-zinc-400 mt-0.5">${o.d}</p>
               </button>`).join("")}
           </div>`;
       } else if (obStep === 7) {
+        const paces = [
+          { v: 0.25, t: "0.25 kg / week", d: "Gentle & easy to maintain (~275 kcal deficit)" },
+          { v: 0.5, t: "0.5 kg / week", d: "Recommended steady cut (~550 kcal deficit)" },
+          { v: 0.75, t: "0.75 kg / week", d: "Fast & focused (~825 kcal deficit)" },
+          { v: 1.0, t: "1.0 kg / week", d: "Aggressive (~1,100 kcal deficit, safe floor applied)" }
+        ];
+        content.innerHTML = `
+          <div>
+            <h2 class="text-3xl font-black text-white tracking-tight">Weekly pace</h2>
+            <p class="text-sm text-zinc-400 mt-1.5">How fast do you want to lose weight?</p>
+          </div>
+          <div class="space-y-2.5">
+            ${paces.map(p => `
+              <button type="button" onclick="obData.paceKgPerWeek=${p.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.paceKgPerWeek===p.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}">
+                <p class="text-base font-extrabold text-white">${p.t}</p>
+                <p class="text-xs text-zinc-400 mt-0.5">${p.d}</p>
+              </button>`).join("")}
+          </div>`;
+      } else if (obStep === 8) {
         const age = calcAgeFromDob(obData.dob);
-        const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity);
+        const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity, obData.paceKgPerWeek);
+        const kgToLose = Math.max(0, obData.weight - obData.goalWeight);
+        const estWeeks = kgToLose > 0 ? Math.ceil(kgToLose / obData.paceKgPerWeek) : 0;
         content.innerHTML = `
           <div>
             <h2 class="text-3xl font-black text-white tracking-tight">Your custom plan</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Calculated for a steady ~0.5 kg/week cut.</p>
+            <p class="text-sm text-zinc-400 mt-1.5">Calculated for <strong>${obData.paceKgPerWeek} kg/week</strong>${estWeeks ? ` · ~${estWeeks} weeks to goal` : ""}.</p>
           </div>
           <div class="bg-zinc-900 border-2 border-emerald-500/40 rounded-3xl p-6 text-center space-y-2">
             <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Daily Calorie Target</p>
             <p class="text-6xl font-black text-white tabular-nums">${t.cals.toLocaleString()}</p>
             <p class="text-xs text-zinc-400">kcal per day</p>
+            ${t.hitFloor ? `<p class="text-[11px] text-amber-300 pt-1">Capped at safe minimum of ${t.minSafe.toLocaleString()} kcal/day.</p>` : ""}
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center">
@@ -681,29 +788,26 @@
       }
     }
 
-    function prevObStep() {
-      if (obStep > 1) { obStep--; renderObStep(); }
-    }
+    function prevObStep() { if (obStep > 1) { obStep--; renderObStep(); } }
 
     function nextObStep() {
       if (obStep === 1) {
         obData.name = (document.getElementById("wizName")?.value || "").trim() || "Friend";
         obData.dob = document.getElementById("wizDob")?.value || "1993-01-01";
       }
-      if (obStep < 7) {
-        obStep++;
-        renderObStep();
-        return;
-      }
+      if (obStep < 8) { obStep++; renderObStep(); return; }
       const age = calcAgeFromDob(obData.dob);
-      const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity);
+      const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity, obData.paceKgPerWeek);
       state.profileCreated = true;
       state.name = obData.name;
       state.dob = obData.dob;
       state.age = age;
       state.gender = obData.gender;
       state.heightCm = obData.heightCm;
+      state.weightUnit = obData.weightUnit;
+      state.heightUnit = obData.heightUnit;
       state.activity = obData.activity;
+      state.paceKgPerWeek = obData.paceKgPerWeek;
       state.weights = [obData.weight];
       state.goalWeight = obData.goalWeight;
       state.calGoal = t.cals;
@@ -716,7 +820,7 @@
       saveState();
     }
 
-    // ---- HELPERS ----
+    // ---- CORE APP LOGIC ----
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
       el.textContent = msg;
@@ -727,47 +831,31 @@
     }
 
     function popCard(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove("goal-pop");
-      void el.offsetWidth;
-      el.classList.add("goal-pop");
+      const el = document.getElementById(id); if (!el) return;
+      el.classList.remove("goal-pop"); void el.offsetWidth; el.classList.add("goal-pop");
     }
 
     function launchConfetti(colors = ["#10b981", "#38bdf8", "#facc15", "#f4f4f5"]) {
       const canvas = document.getElementById("confettiCanvas");
       const ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
       const pieces = Array.from({ length: 70 }, () => ({
-        x: canvas.width / 2 + (Math.random() - 0.5) * 140,
-        y: canvas.height * 0.45,
-        vx: (Math.random() - 0.5) * 11,
-        vy: -Math.random() * 11 - 4,
-        size: Math.random() * 6 + 4,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * 360,
-        vrot: (Math.random() - 0.5) * 12,
-        life: 95
+        x: canvas.width / 2 + (Math.random() - 0.5) * 140, y: canvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 11 - 4,
+        size: Math.random() * 6 + 4, color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 12, life: 95
       }));
-
       function frame() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         let alive = false;
         for (const p of pieces) {
-          if (p.life <= 0) continue;
-          alive = true;
+          if (p.life <= 0) continue; alive = true;
           p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.rot += p.vrot; p.life--;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life / 95);
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-          ctx.restore();
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life / 95);
+          ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
         }
-        if (alive) requestAnimationFrame(frame);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (alive) requestAnimationFrame(frame); else ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
       requestAnimationFrame(frame);
     }
@@ -781,8 +869,7 @@
       }
       const goal = state.goalWeight || 79;
       const allVals = weights.concat([goal]);
-      const minV = Math.min(...allVals) - 1;
-      const maxV = Math.max(...allVals) + 1;
+      const minV = Math.min(...allVals) - 1, maxV = Math.max(...allVals) + 1;
       const span = Math.max(1, maxV - minV);
       const padX = 18, padY = 14, w = 300 - padX * 2, h = 90 - padY * 2;
       const yFor = (val) => padY + h - ((val - minV) / span) * h;
@@ -797,25 +884,16 @@
       const lastX = xFor(weights.length - 1), lastY = yFor(weights[weights.length - 1]);
       svg.innerHTML = `
         <line x1="${padX}" y1="${goalY}" x2="${300 - padX}" y2="${goalY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
-        <text x="${300 - padX}" y="${Math.max(10, goalY - 4)}" text-anchor="end" fill="#38bdf8" font-size="9" font-weight="bold">Goal ${goal.toFixed(1)} kg</text>
+        <text x="${300 - padX}" y="${Math.max(10, goalY - 4)}" text-anchor="end" fill="#38bdf8" font-size="9" font-weight="bold">Goal ${formatWeight(goal, state.weightUnit)}</text>
         ${weights.length > 1 ? `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />` : ""}
         ${dots}
         <text x="${lastX}" y="${Math.max(11, lastY - 8)}" text-anchor="middle" fill="#f4f4f5" font-size="9.5" font-weight="bold">${weights[weights.length - 1].toFixed(1)}</text>
       `;
     }
 
-    function todayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-    function yesterdayKey() {
-      const d = new Date(); d.setDate(d.getDate() - 1);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-    function currentMonthKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${d.getMonth() + 1}`;
-    }
+    function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function currentMonthKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}`; }
 
     function checkDailyRollover() {
       const today = todayKey();
@@ -828,15 +906,10 @@
             protein: Math.round(state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0) * 10) / 10,
             carbs: Math.round(state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0) * 10) / 10,
             fat: Math.round(state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0) * 10) / 10,
-            waterMl: state.waterMl,
-            mealCount: state.meals.length,
-            cheatDay: state.cheatDayActiveToday
+            waterMl: state.waterMl, mealCount: state.meals.length, cheatDay: state.cheatDayActiveToday
           };
         }
-        state.meals = [];
-        state.waterMl = 0;
-        state.dayCompleted = false;
-        state.cheatDayActiveToday = false;
+        state.meals = []; state.waterMl = 0; state.dayCompleted = false; state.cheatDayActiveToday = false;
       }
       state.lastDate = today;
     }
@@ -851,11 +924,7 @@
       }
     }
 
-    function setMealTab(tab) {
-      activeMealTab = tab;
-      render();
-    }
-
+    function setMealTab(tab) { activeMealTab = tab; render(); }
     function selectLogCategory(cat) {
       selectedLogCategory = cat;
       document.querySelectorAll(".log-cat-btn").forEach(btn => {
@@ -863,22 +932,14 @@
         btn.className = `log-cat-btn py-2 rounded-xl border transition ${active ? "bg-emerald-500 text-zinc-950 border-emerald-400" : "bg-zinc-950 text-zinc-400 border-zinc-800"}`;
       });
     }
-
     function appendNote(text) {
-      const inp = document.getElementById("mealNote");
-      const cur = inp.value.trim();
+      const inp = document.getElementById("mealNote"), cur = inp.value.trim();
       inp.value = cur ? `${cur}, ${text}` : text;
     }
-
-    function saveState() {
-      localStorage.setItem("cuttrack_state", JSON.stringify(state));
-      render();
-    }
+    function saveState() { localStorage.setItem("cuttrack_state", JSON.stringify(state)); render(); }
 
     function render() {
-      if (!state.profileCreated) {
-        openOnboarding();
-      }
+      if (!state.profileCreated) openOnboarding();
 
       const eaten = Math.round(state.meals.reduce((s, m) => s + Number(m.calories || 0), 0));
       const protein = Math.round(state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0) * 10) / 10;
@@ -909,24 +970,21 @@
 
       if (state.weights.length > 0) {
         const latestW = state.weights[state.weights.length - 1];
-        document.getElementById("weightSummary").textContent = `${latestW.toFixed(1)} kg → ${state.goalWeight.toFixed(1)} kg goal`;
+        document.getElementById("weightSummary").textContent = `${formatWeight(latestW, state.weightUnit)} → ${formatWeight(state.goalWeight, state.weightUnit)} goal`;
         document.getElementById("weightChange").textContent = state.weights.length >= 2
           ? `${(latestW - state.weights[state.weights.length - 2]) > 0 ? "+" : ""}${(latestW - state.weights[state.weights.length - 2]).toFixed(1)} kg`
           : "Starting weight logged";
       } else {
-        document.getElementById("weightSummary").textContent = `Tap + Weigh-in → ${state.goalWeight.toFixed(1)} kg goal`;
+        document.getElementById("weightSummary").textContent = `Tap + Weigh-in → ${formatWeight(state.goalWeight, state.weightUnit)} goal`;
         document.getElementById("weightChange").textContent = "—";
       }
       renderWeightChart();
 
       document.getElementById("streakCount").textContent = state.streak || 0;
-      document.getElementById("streakSub").textContent = state.streak > 0
-        ? "Keep logging daily to protect your streak"
-        : "Log your first meal to start your streak";
+      document.getElementById("streakSub").textContent = state.streak > 0 ? "Keep logging daily to protect your streak" : "Log your first meal to start your streak";
 
       const usedThisMonth = state.cheatDayUsedMonth === currentMonthKey();
-      const btn = document.getElementById("cheatDayBtn");
-      const badge = document.getElementById("shieldBadge");
+      const btn = document.getElementById("cheatDayBtn"), badge = document.getElementById("shieldBadge");
       if (usedThisMonth) {
         btn.textContent = "Used (0/1)"; btn.disabled = true;
         btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed";
@@ -937,14 +995,12 @@
         badge.classList.add("hidden");
       }
 
-      const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
-      const activeSet = new Set(state.activeDates || []);
+      const dayLabels = ["S", "M", "T", "W", "T", "F", "S"], activeSet = new Set(state.activeDates || []);
       let stripHtml = "";
       for (let i = 6; i >= 0; i--) {
         const d = new Date(); d.setDate(d.getDate() - i);
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const active = activeSet.has(key);
-        stripHtml += `<div class="py-1.5 rounded-lg text-[10px] font-bold ${active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${dayLabels[d.getDay()]}</div>`;
+        stripHtml += `<div class="py-1.5 rounded-lg text-[10px] font-bold ${activeSet.has(key) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${dayLabels[d.getDay()]}</div>`;
       }
       document.getElementById("weekStrip").innerHTML = stripHtml;
 
@@ -956,14 +1012,10 @@
             <p class="text-xs font-semibold text-white whitespace-nowrap">${f.mealName}</p>
             <p class="text-[10px] text-zinc-400">${f.calories} kcal · <span class="text-emerald-400">${f.proteinGrams}g P</span></p>
           </button>`).join("");
-      } else {
-        favSection.classList.add("hidden");
-      }
+      } else { favSection.classList.add("hidden"); }
 
-      // Highlight active tab
       document.querySelectorAll(".meal-tab").forEach(t => {
-        const isActive = t.dataset.tab === activeMealTab;
-        t.className = `meal-tab py-1.5 rounded-lg transition ${isActive ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"}`;
+        t.className = `meal-tab py-1.5 rounded-lg transition ${t.dataset.tab === activeMealTab ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"}`;
       });
 
       const filtered = state.meals.map((m, idx) => ({ m, idx }))
@@ -993,8 +1045,7 @@
         }).join("");
       }
 
-      const doneBtn = document.getElementById("doneEatingBtn");
-      const doneNote = document.getElementById("doneEatingNote");
+      const doneBtn = document.getElementById("doneEatingBtn"), doneNote = document.getElementById("doneEatingNote");
       if (state.dayCompleted) {
         doneBtn.textContent = "Reopen Today's Log";
         doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 active:scale-95 transition";
@@ -1007,7 +1058,6 @@
     }
 
     function quickDeleteMeal(idx) { state.meals.splice(idx, 1); saveState(); showToast("Deleted"); }
-
     function toggleDayDone() {
       state.dayCompleted = !state.dayCompleted;
       if (state.dayCompleted && (state.meals.length > 0 || state.cheatDayActiveToday)) {
@@ -1017,12 +1067,9 @@
           protein: Math.round(state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0) * 10) / 10,
           carbs: Math.round(state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0) * 10) / 10,
           fat: Math.round(state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0) * 10) / 10,
-          waterMl: state.waterMl,
-          mealCount: state.meals.length,
-          cheatDay: state.cheatDayActiveToday
+          waterMl: state.waterMl, mealCount: state.meals.length, cheatDay: state.cheatDayActiveToday
         };
-        launchConfetti(["#10b981", "#34d399", "#facc15", "#f4f4f5"]);
-        showToast("🔥 Day locked in! Streak protected.");
+        launchConfetti(["#10b981", "#34d399", "#facc15", "#f4f4f5"]); showToast("🔥 Day locked in! Streak protected.");
       }
       saveState();
     }
@@ -1030,19 +1077,14 @@
     function openEditMealModal(idx) {
       editingMealIndex = idx;
       const m = state.meals[idx];
-      baseEditValues = {
-        calories: Number(m.calories) || 0,
-        proteinGrams: Number(m.proteinGrams) || 0,
-        carbsGrams: Number(m.carbsGrams) || 0,
-        fatGrams: Number(m.fatGrams) || 0
-      };
+      baseEditValues = { calories: Number(m.calories) || 0, proteinGrams: Number(m.proteinGrams) || 0, carbsGrams: Number(m.carbsGrams) || 0, fatGrams: Number(m.fatGrams) || 0 };
       const conf = document.getElementById("editConfidenceBadge");
       if (m.confidence) {
         conf.classList.remove("hidden");
         const color = m.confidence === "high" ? "bg-emerald-500/20 text-emerald-300" : m.confidence === "low" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300";
         conf.className = `text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${color}`;
         conf.textContent = `${m.confidence} conf.`;
-      } else { conf.classList.add("hidden"); }
+      } else conf.classList.add("hidden");
 
       const bdWrap = document.getElementById("editBreakdownWrap");
       if (Array.isArray(m.breakdown) && m.breakdown.length > 0) {
@@ -1050,7 +1092,7 @@
         document.getElementById("editBreakdownList").innerHTML = m.breakdown.map(b =>
           `<div class="flex justify-between"><span>${b.item} <span class="text-zinc-500">(${b.grams || 0}g)</span></span><span class="font-semibold text-white">${b.calories || 0} kcal</span></div>`
         ).join("");
-      } else { bdWrap.classList.add("hidden"); }
+      } else bdWrap.classList.add("hidden");
 
       document.getElementById("customPortionPct").value = "";
       document.getElementById("editMealName").value = m.mealName;
@@ -1070,10 +1112,7 @@
       document.getElementById("editMealFat").value = Math.round(baseEditValues.fatGrams * factor * 10) / 10;
       showToast(`Scaled to ${Math.round(factor * 100)}%`);
     }
-    function applyCustomPortionPct() {
-      const pct = parseFloat(document.getElementById("customPortionPct").value);
-      if (!isNaN(pct) && pct > 0) scaleEditingMeal(pct / 100);
-    }
+    function applyCustomPortionPct() { const pct = parseFloat(document.getElementById("customPortionPct").value); if (!isNaN(pct) && pct > 0) scaleEditingMeal(pct / 100); }
     function closeEditMealModal() { document.getElementById("editMealModal").classList.add("hidden"); }
     function saveEditingMeal() {
       if (editingMealIndex === null) return;
@@ -1084,8 +1123,7 @@
       m.proteinGrams = Math.round((Number(document.getElementById("editMealProtein").value) || 0) * 10) / 10;
       m.carbsGrams = Math.round((Number(document.getElementById("editMealCarbs").value) || 0) * 10) / 10;
       m.fatGrams = Math.round((Number(document.getElementById("editMealFat").value) || 0) * 10) / 10;
-      saveState();
-      closeEditMealModal();
+      saveState(); closeEditMealModal();
     }
     function deleteEditingMeal() { if (editingMealIndex !== null) { state.meals.splice(editingMealIndex, 1); saveState(); closeEditMealModal(); } }
     function toggleFavEditingMeal() {
@@ -1099,18 +1137,12 @@
         fatGrams: Math.round((Number(document.getElementById("editMealFat").value) || 0) * 10) / 10,
         shortTip: "Quick-add favourite"
       };
-      if (!state.favorites.some(f => f.mealName.toLowerCase() === m.mealName.toLowerCase())) {
-        state.favorites.unshift(m);
-        showToast("⭐ Saved to Quick-Add Favourites!");
-      }
-      saveState();
-      closeEditMealModal();
+      if (!state.favorites.some(f => f.mealName.toLowerCase() === m.mealName.toLowerCase())) { state.favorites.unshift(m); showToast("⭐ Saved to Quick-Add Favourites!"); }
+      saveState(); closeEditMealModal();
     }
     function checkProteinCelebration(prevProtein) {
       const newProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
-      if (prevProtein < state.proteinGoal && newProtein >= state.proteinGoal) {
-        launchConfetti(["#10b981", "#34d399", "#f4f4f5"]); popCard("proteinCard"); showToast("💪 Protein target smashed!");
-      }
+      if (prevProtein < state.proteinGoal && newProtein >= state.proteinGoal) { launchConfetti(["#10b981", "#34d399", "#f4f4f5"]); popCard("proteinCard"); showToast("💪 Protein target smashed!"); }
     }
     function quickAddFav(idx) {
       const fav = state.favorites[idx]; if (!fav) return;
@@ -1120,17 +1152,14 @@
     }
 
     function openHistory() {
-      const list = document.getElementById("historyList");
-      const keys = Object.keys(state.history || {}).sort().reverse();
-      list.innerHTML = keys.length === 0
-        ? `<p class="text-center text-zinc-500 py-4">No archived days yet.</p>`
-        : keys.map(k => {
-            const d = state.history[k];
-            return `<div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5">
-              <div><p class="font-semibold text-white">${k} ${d.cheatDay ? '🛡️' : ''}</p><p class="text-[11px] text-zinc-400">${d.mealCount} meals · ${(d.waterMl / 1000).toFixed(1)}L water</p></div>
-              <div class="text-right"><p class="font-bold text-white">${d.calories} kcal</p><p class="text-[10px] text-emerald-400">${d.protein}g P · ${d.carbs || 0}g C · ${d.fat || 0}g F</p></div>
-            </div>`;
-          }).join("");
+      const list = document.getElementById("historyList"), keys = Object.keys(state.history || {}).sort().reverse();
+      list.innerHTML = keys.length === 0 ? `<p class="text-center text-zinc-500 py-4">No archived days yet.</p>` : keys.map(k => {
+        const d = state.history[k];
+        return `<div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5">
+          <div><p class="font-semibold text-white">${k} ${d.cheatDay ? '🛡️' : ''}</p><p class="text-[11px] text-zinc-400">${d.mealCount} meals · ${(d.waterMl / 1000).toFixed(1)}L water</p></div>
+          <div class="text-right"><p class="font-bold text-white">${d.calories} kcal</p><p class="text-[10px] text-emerald-400">${d.protein}g P · ${d.carbs || 0}g C · ${d.fat || 0}g F</p></div>
+        </div>`;
+      }).join("");
       document.getElementById("historyModal").classList.remove("hidden");
     }
     function closeHistory() { document.getElementById("historyModal").classList.add("hidden"); }
@@ -1138,8 +1167,7 @@
     function exportBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = `cuttrack-backup-${todayKey()}.json`; a.click();
-      URL.revokeObjectURL(url);
+      const a = document.createElement("a"); a.href = url; a.download = `cuttrack-backup-${todayKey()}.json`; a.click(); URL.revokeObjectURL(url);
     }
     function importBackup(event) {
       const file = event.target.files[0]; if (!file) return;
@@ -1156,15 +1184,12 @@
       state.waterMl = Math.max(0, prev + ml); saveState();
       if (prev < wGoal && state.waterMl >= wGoal) { launchConfetti(["#38bdf8", "#0ea5e9", "#bae6fd", "#f4f4f5"]); popCard("waterCard"); showToast("💧 Water goal smashed!"); }
     }
-    function addWaterFromInput() {
-      const input = document.getElementById("customWaterInput"), ml = parseInt(input.value, 10);
-      if (!isNaN(ml) && ml !== 0) { addWater(ml); input.value = ""; }
-    }
+    function addWaterFromInput() { const input = document.getElementById("customWaterInput"), ml = parseInt(input.value, 10); if (!isNaN(ml) && ml !== 0) { addWater(ml); input.value = ""; } }
     function clearMeals() { if (confirm("Clear today's logged meals?")) { state.meals = []; saveState(); } }
     function logWeightPrompt() {
-      const latest = state.weights.length ? state.weights[state.weights.length - 1] : 80.0;
+      const latest = state.weights.length ? state.weights[state.weights.length - 1] : 89.2;
       const num = parseFloat(prompt("Enter your current weight (kg):", latest));
-      if (!isNaN(num) && num > 20 && num < 300) { state.weights.push(num); saveState(); }
+      if (!isNaN(num) && num > 20 && num < 300) { state.weights.push(+num.toFixed(1)); saveState(); }
     }
 
     function handlePhotoSelected(event) {
@@ -1173,20 +1198,16 @@
       reader.onload = (e) => {
         const imgObj = new Image();
         imgObj.onload = () => {
-          const maxDim = 1280;
-          let w = imgObj.width, h = imgObj.height;
+          const maxDim = 1280; let w = imgObj.width, h = imgObj.height;
           if (w > maxDim || h > maxDim) {
             if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
             else { w = Math.round((w * maxDim) / h); h = maxDim; }
           }
-          const canvas = document.createElement("canvas");
-          canvas.width = w; canvas.height = h;
+          const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
           canvas.getContext("2d").drawImage(imgObj, 0, 0, w, h);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-          pendingMimeType = "image/jpeg";
-          pendingImageBase64 = dataUrl.split(",")[1];
-          const preview = document.getElementById("previewImg");
-          preview.src = dataUrl; preview.classList.remove("hidden");
+          pendingMimeType = "image/jpeg"; pendingImageBase64 = dataUrl.split(",")[1];
+          const preview = document.getElementById("previewImg"); preview.src = dataUrl; preview.classList.remove("hidden");
           openMealModal();
         };
         imgObj.src = e.target.result;
@@ -1194,19 +1215,8 @@
       reader.readAsDataURL(file);
     }
 
-    function openMealModal() {
-      selectedLogCategory = activeMealTab !== "all" ? activeMealTab : guessMealCategory();
-      selectLogCategory(selectedLogCategory);
-      document.getElementById("mealModal").classList.remove("hidden");
-    }
-    function closeMealModal() {
-      document.getElementById("mealModal").classList.add("hidden");
-      document.getElementById("analyzeStatus").classList.add("hidden");
-      document.getElementById("mealNote").value = "";
-      pendingImageBase64 = null;
-      document.getElementById("previewImg").classList.add("hidden");
-    }
-
+    function openMealModal() { selectedLogCategory = activeMealTab !== "all" ? activeMealTab : guessMealCategory(); selectLogCategory(selectedLogCategory); document.getElementById("mealModal").classList.remove("hidden"); }
+    function closeMealModal() { document.getElementById("mealModal").classList.add("hidden"); document.getElementById("analyzeStatus").classList.add("hidden"); document.getElementById("mealNote").value = ""; pendingImageBase64 = null; document.getElementById("previewImg").classList.add("hidden"); }
     function startVoiceInput() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) { alert("Voice input isn't supported in this browser—just type your note."); return; }
@@ -1216,11 +1226,7 @@
     }
 
     async function analyzeMealWithGemini(imageBase64, mimeType, note) {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64, mimeType, note })
-      });
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageBase64, mimeType, note }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       return data;
@@ -1228,40 +1234,22 @@
 
     async function submitMeal() {
       const note = document.getElementById("mealNote").value.trim();
-      const status = document.getElementById("analyzeStatus");
-      const btn = document.getElementById("analyzeBtn");
+      const status = document.getElementById("analyzeStatus"), btn = document.getElementById("analyzeBtn");
       const prevProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
-      status.classList.remove("hidden");
-      status.textContent = "Analyzing ingredients & portions...";
-      btn.disabled = true;
-
+      status.classList.remove("hidden"); status.textContent = "Analyzing ingredients & portions..."; btn.disabled = true;
       try {
         const result = await analyzeMealWithGemini(pendingImageBase64, pendingMimeType, note);
-        if (result.isFood === false) {
-          status.textContent = `⚠️ ${result.reason || "No food or drink detected."}`;
-          showToast("⚠️ Not food — nothing logged");
-          return;
-        }
-        result.category = selectedLogCategory;
-        state.meals.unshift(result);
-        recordDailyActivity();
-        saveState();
-        closeMealModal();
-        checkProteinCelebration(prevProtein);
+        if (result.isFood === false) { status.textContent = `⚠️ ${result.reason || "No food or drink detected."}`; showToast("⚠️ Not food — nothing logged"); return; }
+        result.category = selectedLogCategory; state.meals.unshift(result);
+        recordDailyActivity(); saveState(); closeMealModal(); checkProteinCelebration(prevProtein);
       } catch (err) {
-        status.textContent = `❌ Error: ${err.message}`;
-        showToast("❌ Analysis failed — nothing logged");
-      } finally {
-        btn.disabled = false;
-      }
+        status.textContent = `❌ Error: ${err.message}`; showToast("❌ Analysis failed — nothing logged");
+      } finally { btn.disabled = false; }
     }
 
     function openCheatModal() { document.getElementById("cheatModal").classList.remove("hidden"); }
     function closeCheatModal() { document.getElementById("cheatModal").classList.add("hidden"); }
-    function activateCheatDay() {
-      state.cheatDayUsedMonth = currentMonthKey(); state.cheatDayActiveToday = true;
-      recordDailyActivity(); saveState(); closeCheatModal(); showToast("🛡️ Cheat Day Shield activated!");
-    }
+    function activateCheatDay() { state.cheatDayUsedMonth = currentMonthKey(); state.cheatDayActiveToday = true; recordDailyActivity(); saveState(); closeCheatModal(); showToast("🛡️ Cheat Day Shield activated!"); }
 
     function openSettings() {
       document.getElementById("setName").value = state.name || "";
@@ -1269,6 +1257,7 @@
       document.getElementById("setAge").value = state.age || 30;
       document.getElementById("setHeight").value = state.heightCm || 175;
       document.getElementById("setActivity").value = String(state.activity || 1.55);
+      document.getElementById("setPace").value = String(state.paceKgPerWeek || 0.5);
       document.getElementById("setCals").value = state.calGoal;
       document.getElementById("setProtein").value = state.proteinGoal;
       document.getElementById("setWater").value = ((state.waterGoal || 3000) / 1000).toFixed(1);
@@ -1281,8 +1270,9 @@
       const a = Number(document.getElementById("setAge").value) || 30;
       const h = Number(document.getElementById("setHeight").value) || 175;
       const act = parseFloat(document.getElementById("setActivity").value) || 1.55;
-      const w = state.weights.length ? state.weights[state.weights.length - 1] : 80;
-      const t = computeTargets(g, a, h, w, act);
+      const pace = parseFloat(document.getElementById("setPace").value) || 0.5;
+      const w = state.weights.length ? state.weights[state.weights.length - 1] : 89.2;
+      const t = computeTargets(g, a, h, w, act, pace);
       document.getElementById("setCals").value = t.cals;
       document.getElementById("setProtein").value = t.protein;
     }
@@ -1292,6 +1282,7 @@
       state.age = Number(document.getElementById("setAge").value) || 30;
       state.heightCm = Number(document.getElementById("setHeight").value) || 175;
       state.activity = parseFloat(document.getElementById("setActivity").value) || 1.55;
+      state.paceKgPerWeek = parseFloat(document.getElementById("setPace").value) || 0.5;
       state.calGoal = Number(document.getElementById("setCals").value) || 2100;
       state.proteinGoal = Number(document.getElementById("setProtein").value) || 160;
       const waterL = parseFloat(document.getElementById("setWater").value);
