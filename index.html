@@ -34,11 +34,11 @@
           <div id="streakIcon" class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg">🔥</div>
           <div>
             <div class="flex items-center gap-1.5">
-              <span id="streakCount" class="text-lg font-bold text-white">12</span>
+              <span id="streakCount" class="text-lg font-bold text-white">0</span>
               <span class="text-xs font-medium text-zinc-400">Day Streak</span>
               <span id="shieldBadge" class="hidden text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full">🛡️ Shielded</span>
             </div>
-            <p class="text-[11px] text-zinc-500">Keep logging daily to protect your streak</p>
+            <p id="streakSub" class="text-[11px] text-zinc-500">Log your first meal to start your streak</p>
           </div>
         </div>
         <button id="cheatDayBtn" onclick="openCheatModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
@@ -99,7 +99,7 @@
       <div class="flex items-center justify-between">
         <div>
           <span class="text-sm font-semibold text-white">Weight Progress</span>
-          <p id="weightSummary" class="text-xs text-zinc-400 mt-0.5">87.0 kg → 79.0 kg goal</p>
+          <p id="weightSummary" class="text-xs text-zinc-400 mt-0.5">—</p>
         </div>
         <button onclick="logWeightPrompt()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
           + Weigh-in
@@ -132,6 +132,78 @@
       </button>
       <button onclick="openMealModal()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm px-4 py-3 rounded-2xl flex items-center justify-center gap-1.5 border border-zinc-700">
         🎙️ Note
+      </button>
+    </div>
+  </div>
+
+  <!-- Profile Setup / Onboarding Modal -->
+  <div id="onboardingModal" class="hidden fixed inset-0 bg-zinc-950/95 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4 my-auto">
+      <div>
+        <h2 class="text-xl font-bold text-white">Welcome to CutTrack</h2>
+        <p class="text-xs text-zinc-400 mt-1">Enter your stats to auto-calculate your calorie deficit. Everything stays private on your device.</p>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-zinc-400">Your Name</label>
+          <input id="obName" type="text" placeholder="e.g. Luke" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Sex</label>
+            <select id="obGender" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-zinc-400">Age</label>
+            <input id="obAge" type="number" placeholder="30" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-zinc-400">Height (cm)</label>
+            <input id="obHeight" type="number" placeholder="180" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Weight (kg)</label>
+            <input id="obStartWeight" type="number" step="0.1" placeholder="87.0" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Goal (kg)</label>
+            <input id="obGoalWeight" type="number" step="0.1" placeholder="79.0" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="text-zinc-400">Activity Level</label>
+          <select id="obActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+            <option value="1.2">Sedentary (desk job, little exercise)</option>
+            <option value="1.375">Lightly active (1–3 workouts/week)</option>
+            <option value="1.55" selected>Moderately active (3–5 workouts/week)</option>
+            <option value="1.725">Very active (6–7 workouts/week)</option>
+          </select>
+        </div>
+        <button type="button" onclick="autoCalculateTargets('ob')" class="w-full py-2 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold hover:bg-sky-500/25">
+          ✨ Auto-Calculate My Deficit
+        </button>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <label class="text-zinc-400">Calories</label>
+            <input id="obCals" type="number" value="2100" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Protein (g)</label>
+            <input id="obProtein" type="number" value="160" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Water (L)</label>
+            <input id="obWater" type="number" step="0.1" value="3.0" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+      </div>
+      <button onclick="completeOnboarding()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm py-3 rounded-xl">
+        Start My Cut
       </button>
     </div>
   </div>
@@ -171,24 +243,65 @@
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 my-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Daily Targets</h3>
+        <h3 class="text-base font-bold text-white">Profile & Daily Targets</h3>
         <button onclick="closeSettings()" class="text-zinc-400 hover:text-white text-sm">✕</button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="text-zinc-400">Daily Calorie Goal</label>
-          <input id="setCals" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          <label class="text-zinc-400">Your Name</label>
+          <input id="setName" type="text" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-zinc-400">Sex</label>
+            <select id="setGender" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-white">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-zinc-400">Age</label>
+            <input id="setAge" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Height (cm)</label>
+            <input id="setHeight" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
         </div>
         <div>
-          <label class="text-zinc-400">Daily Protein Goal (g)</label>
-          <input id="setProtein" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          <label class="text-zinc-400">Activity Level</label>
+          <select id="setActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+            <option value="1.2">Sedentary</option>
+            <option value="1.375">Lightly active</option>
+            <option value="1.55">Moderately active</option>
+            <option value="1.725">Very active</option>
+          </select>
         </div>
-        <div>
-          <label class="text-zinc-400">Goal Weight (kg)</label>
-          <input id="setGoalWeight" type="number" step="0.1" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        <button type="button" onclick="autoCalculateTargets('set')" class="w-full py-2 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold hover:bg-sky-500/25">
+          ✨ Recalculate Deficit
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Daily Calorie Goal</label>
+            <input id="setCals" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Goal Weight (kg)</label>
+            <input id="setGoalWeight" type="number" step="0.1" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Protein Goal (g)</label>
+            <input id="setProtein" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Water Goal (L)</label>
+            <input id="setWater" type="number" step="0.1" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
         </div>
       </div>
       <div class="flex gap-2 pt-1">
@@ -199,27 +312,65 @@
   </div>
 
   <script>
-    const QUOTES = ["Lock in today.", "Hit the protein.", "One meal at a time.", "Trust the process.", "Small wins compound.", "Stay sharp today."];
+    const QUOTES = ["Lock in today", "Hit the protein", "One meal at a time", "Trust the process", "Small wins compound", "Stay sharp today"];
     const DEFAULT_STATE = {
+      profileCreated: false,
+      name: "",
+      gender: "male",
+      age: 30,
+      heightCm: 180,
+      activity: 1.55,
       calGoal: 2100,
       proteinGoal: 160,
       waterGoal: 3000,
       waterMl: 0,
       goalWeight: 79.0,
-      weights: [87.0],
-      streak: 12,
+      weights: [],
+      streak: 0,
+      lastActiveDate: null,
+      activeDates: [],
       cheatDayUsedMonth: null,
       cheatDayActiveToday: false,
       meals: []
     };
 
-    let state = JSON.parse(localStorage.getItem("cuttrack_state")) || DEFAULT_STATE;
+    let state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("cuttrack_state") || "{}"));
     let pendingImageBase64 = null;
     let pendingMimeType = null;
 
-    function saveState() {
-      localStorage.setItem("cuttrack_state", JSON.stringify(state));
-      render();
+    function autoCalculateTargets(prefix) {
+      const gender = document.getElementById(`${prefix}Gender`).value;
+      const age = Number(document.getElementById(`${prefix}Age`).value) || 30;
+      const height = Number(document.getElementById(`${prefix}Height`).value) || 175;
+      const activity = parseFloat(document.getElementById(`${prefix}Activity`).value) || 1.55;
+      const weightInput = prefix === "ob"
+        ? parseFloat(document.getElementById("obStartWeight").value)
+        : (state.weights.length ? state.weights[state.weights.length - 1] : 80);
+      const weight = !isNaN(weightInput) && weightInput > 20 ? weightInput : 80;
+
+      // Mifflin-St Jeor BMR equation
+      const bmr = gender === "male"
+        ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+        : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+
+      const tdee = bmr * activity;
+      const minSafe = gender === "male" ? 1500 : 1200;
+      const deficitCals = Math.max(minSafe, Math.round((tdee - 500) / 10) * 10);
+      const recProtein = Math.round(weight * 1.8);
+
+      document.getElementById(`${prefix}Cals`).value = deficitCals;
+      document.getElementById(`${prefix}Protein`).value = recProtein;
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function yesterdayKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function currentMonthKey() {
@@ -227,13 +378,71 @@
       return `${d.getFullYear()}-${d.getMonth() + 1}`;
     }
 
+    function recordDailyActivity() {
+      const today = todayKey();
+      if (!Array.isArray(state.activeDates)) state.activeDates = [];
+      if (!state.activeDates.includes(today)) {
+        state.activeDates.push(today);
+      }
+      if (state.lastActiveDate !== today) {
+        if (state.lastActiveDate === yesterdayKey()) {
+          state.streak = (state.streak || 0) + 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastActiveDate = today;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("cuttrack_state", JSON.stringify(state));
+      render();
+    }
+
+    function completeOnboarding() {
+      const name = document.getElementById("obName").value.trim();
+      const gender = document.getElementById("obGender").value;
+      const age = Number(document.getElementById("obAge").value) || 30;
+      const height = Number(document.getElementById("obHeight").value) || 175;
+      const activity = parseFloat(document.getElementById("obActivity").value) || 1.55;
+      const startW = parseFloat(document.getElementById("obStartWeight").value);
+      const goalW = parseFloat(document.getElementById("obGoalWeight").value);
+      const cals = Number(document.getElementById("obCals").value);
+      const protein = Number(document.getElementById("obProtein").value);
+      const waterL = parseFloat(document.getElementById("obWater").value);
+
+      state.profileCreated = true;
+      state.name = name || "Friend";
+      state.gender = gender;
+      state.age = age;
+      state.heightCm = height;
+      state.activity = activity;
+      state.weights = !isNaN(startW) && startW > 20 ? [startW] : [];
+      state.goalWeight = !isNaN(goalW) && goalW > 20 ? goalW : 79.0;
+      state.calGoal = cals > 500 ? cals : 2100;
+      state.proteinGoal = protein > 20 ? protein : 160;
+      state.waterGoal = !isNaN(waterL) && waterL >= 0.5 ? Math.round(waterL * 1000) : 3000;
+      state.streak = 0;
+      state.lastActiveDate = null;
+      state.activeDates = [];
+
+      document.getElementById("onboardingModal").classList.add("hidden");
+      saveState();
+    }
+
     function render() {
+      if (!state.profileCreated) {
+        document.getElementById("onboardingModal").classList.remove("hidden");
+      }
+
       const eaten = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
       const protein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
       const remaining = Math.max(0, state.calGoal - eaten);
       const calPct = Math.min(100, Math.round((eaten / state.calGoal) * 100));
 
-      document.getElementById("dailyQuote").textContent = QUOTES[new Date().getDate() % QUOTES.length];
+      const baseQuote = QUOTES[new Date().getDate() % QUOTES.length];
+      document.getElementById("dailyQuote").textContent = state.name ? `${baseQuote}, ${state.name}.` : `${baseQuote}.`;
+
       document.getElementById("calsRemaining").textContent = remaining.toLocaleString();
       document.getElementById("calsSub").textContent = `${eaten.toLocaleString()} eaten · ${state.calGoal.toLocaleString()} goal`;
       document.getElementById("calPct").textContent = `${calPct}%`;
@@ -245,20 +454,30 @@
       document.getElementById("proteinBar").style.width = `${pPct}%`;
       document.getElementById("proteinLeft").textContent = protein >= state.proteinGoal ? "Protein target hit! 💪" : `${state.proteinGoal - protein}g to go`;
 
-      const wPct = Math.min(100, Math.round((state.waterMl / state.waterGoal) * 100));
-      document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(state.waterGoal / 1000).toFixed(1)}L`;
+      const wGoal = state.waterGoal || 3000;
+      const wPct = Math.min(100, Math.round((state.waterMl / wGoal) * 100));
+      document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(wGoal / 1000).toFixed(1)}L`;
       document.getElementById("waterBar").style.width = `${wPct}%`;
 
-      const latestW = state.weights[state.weights.length - 1];
-      document.getElementById("weightSummary").textContent = `${latestW.toFixed(1)} kg → ${state.goalWeight.toFixed(1)} kg goal`;
-      if (state.weights.length >= 2) {
-        const diff = latestW - state.weights[state.weights.length - 2];
-        document.getElementById("weightChange").textContent = `${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg`;
+      if (state.weights.length > 0) {
+        const latestW = state.weights[state.weights.length - 1];
+        document.getElementById("weightSummary").textContent = `${latestW.toFixed(1)} kg → ${state.goalWeight.toFixed(1)} kg goal`;
+        if (state.weights.length >= 2) {
+          const diff = latestW - state.weights[state.weights.length - 2];
+          document.getElementById("weightChange").textContent = `${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg`;
+        } else {
+          document.getElementById("weightChange").textContent = "Starting weight logged";
+        }
       } else {
-        document.getElementById("weightChange").textContent = "First weigh-in logged";
+        document.getElementById("weightSummary").textContent = `Tap + Weigh-in → ${state.goalWeight.toFixed(1)} kg goal`;
+        document.getElementById("weightChange").textContent = "—";
       }
 
-      document.getElementById("streakCount").textContent = state.streak;
+      document.getElementById("streakCount").textContent = state.streak || 0;
+      document.getElementById("streakSub").textContent = state.streak > 0
+        ? "Keep logging daily to protect your streak"
+        : "Log your first meal to start your streak";
+
       const usedThisMonth = state.cheatDayUsedMonth === currentMonthKey();
       const btn = document.getElementById("cheatDayBtn");
       const badge = document.getElementById("shieldBadge");
@@ -274,18 +493,25 @@
         badge.classList.add("hidden");
       }
 
-      const days = ["M", "T", "W", "T", "F", "S", "S"];
+      const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
       const strip = document.getElementById("weekStrip");
-      strip.innerHTML = days.map((d, i) => {
-        const active = i < 6 || state.meals.length > 0 || state.cheatDayActiveToday;
-        return `<div class="py-1.5 rounded-lg text-[10px] font-bold ${active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${d}</div>`;
-      }).join("");
+      const activeSet = new Set(state.activeDates || []);
+      let stripHtml = "";
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const active = activeSet.has(key);
+        const label = dayLabels[d.getDay()];
+        stripHtml += `<div class="py-1.5 rounded-lg text-[10px] font-bold ${active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${label}</div>`;
+      }
+      strip.innerHTML = stripHtml;
 
       const mealList = document.getElementById("mealList");
       if (state.meals.length === 0) {
         mealList.innerHTML = `<p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>`;
       } else {
-        mealList.innerHTML = state.meals.map((m, i) => `
+        mealList.innerHTML = state.meals.map((m) => `
           <div class="flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3 py-2.5">
             <div>
               <p class="font-semibold text-white text-xs">${m.mealName}</p>
@@ -305,7 +531,8 @@
     function clearMeals() { if (confirm("Clear today's logged meals?")) { state.meals = []; saveState(); } }
 
     function logWeightPrompt() {
-      const val = prompt("Enter your current weight (kg):", state.weights[state.weights.length - 1]);
+      const latest = state.weights.length ? state.weights[state.weights.length - 1] : 80.0;
+      const val = prompt("Enter your current weight (kg):", latest);
       const num = parseFloat(val);
       if (!isNaN(num) && num > 20 && num < 300) {
         state.weights.push(num);
@@ -373,17 +600,19 @@
       try {
         const result = await analyzeMealWithGemini(pendingImageBase64, pendingMimeType, note);
         state.meals.unshift(result);
+        recordDailyActivity();
         saveState();
         closeMealModal();
       } catch (err) {
-        status.textContent = "Could not reach /api/analyze (expected when testing locally before Vercel deploy). Logging sample estimate.";
+        status.textContent = "Could not reach /api/analyze. Logging sample estimate.";
         setTimeout(() => {
           state.meals.unshift({
             mealName: note || "Logged Meal (Demo)",
             calories: 480,
             proteinGrams: 38,
-            shortTip: "Connect on Vercel for live Gemini estimates"
+            shortTip: "Check Vercel logs if live API fails"
           });
+          recordDailyActivity();
           saveState();
           closeMealModal();
         }, 1200);
@@ -397,21 +626,35 @@
     function activateCheatDay() {
       state.cheatDayUsedMonth = currentMonthKey();
       state.cheatDayActiveToday = true;
+      recordDailyActivity();
       saveState();
       closeCheatModal();
     }
 
     function openSettings() {
+      document.getElementById("setName").value = state.name || "";
+      document.getElementById("setGender").value = state.gender || "male";
+      document.getElementById("setAge").value = state.age || 30;
+      document.getElementById("setHeight").value = state.heightCm || 180;
+      document.getElementById("setActivity").value = String(state.activity || 1.55);
       document.getElementById("setCals").value = state.calGoal;
       document.getElementById("setProtein").value = state.proteinGoal;
+      document.getElementById("setWater").value = ((state.waterGoal || 3000) / 1000).toFixed(1);
       document.getElementById("setGoalWeight").value = state.goalWeight;
       document.getElementById("settingsModal").classList.remove("hidden");
     }
     function closeSettings() { document.getElementById("settingsModal").classList.add("hidden"); }
     function saveSettings() {
+      state.name = document.getElementById("setName").value.trim() || state.name;
+      state.gender = document.getElementById("setGender").value;
+      state.age = Number(document.getElementById("setAge").value) || 30;
+      state.heightCm = Number(document.getElementById("setHeight").value) || 180;
+      state.activity = parseFloat(document.getElementById("setActivity").value) || 1.55;
       state.calGoal = Number(document.getElementById("setCals").value) || 2100;
       state.proteinGoal = Number(document.getElementById("setProtein").value) || 160;
-      state.goalWeight = Number(document.getElementById("setGoalWeight").value) || 79.0;
+      const waterL = parseFloat(document.getElementById("setWater").value);
+      state.waterGoal = !isNaN(waterL) && waterL >= 0.5 ? Math.round(waterL * 1000) : 3000;
+      state.goalWeight = parseFloat(document.getElementById("setGoalWeight").value) || 79.0;
       saveState();
       closeSettings();
     }
