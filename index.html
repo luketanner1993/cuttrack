@@ -22,9 +22,14 @@
         <h1 class="text-xl font-bold tracking-tight text-white">CutTrack</h1>
         <p id="dailyQuote" class="text-xs font-medium text-emerald-400">Lock in today.</p>
       </div>
-      <button onclick="openSettings()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
-        Settings
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="openHistory()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
+          History
+        </button>
+        <button onclick="openSettings()" class="text-xs bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-zinc-300 hover:text-white">
+          Settings
+        </button>
+      </div>
     </header>
 
     <!-- Streak + Monthly Cheat Day Shield -->
@@ -111,14 +116,29 @@
       </div>
     </section>
 
+    <!-- Quick-Add Saved Meals -->
+    <section id="favSection" class="hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Quick-Add Favourites</h2>
+        <span class="text-[11px] text-zinc-500">Tap to log</span>
+      </div>
+      <div id="favList" class="flex gap-2 overflow-x-auto pb-1"></div>
+    </section>
+
     <!-- Today's Meals -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold text-white">Logged Today</h2>
         <button onclick="clearMeals()" class="text-[11px] text-zinc-500 hover:text-zinc-300">Clear</button>
       </div>
       <div id="mealList" class="space-y-2 text-xs text-zinc-400">
         <p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>
+      </div>
+      <div class="pt-1 border-t border-zinc-800/80">
+        <button id="doneEatingBtn" onclick="toggleDayDone()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">
+          ✓ Done Eating for Today
+        </button>
+        <p id="doneEatingNote" class="hidden text-[11px] text-emerald-400 text-center mt-1.5">Day locked in! Tap above if you need to add a late snack.</p>
       </div>
     </section>
   </div>
@@ -151,7 +171,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-zinc-400">Sex</label>
-            <select id="obGender" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+            <select id="obGender" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
               <option value="male">Male</option>
               <option value="female">Female</option>
             </select>
@@ -177,7 +197,7 @@
         </div>
         <div>
           <label class="text-zinc-400">Activity Level</label>
-          <select id="obActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+          <select id="obActivity" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
             <option value="1.2">Sedentary (desk job, little exercise)</option>
             <option value="1.375">Lightly active (1–3 workouts/week)</option>
             <option value="1.55" selected>Moderately active (3–5 workouts/week)</option>
@@ -205,6 +225,48 @@
       <button onclick="completeOnboarding()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm py-3 rounded-xl">
         Start My Cut
       </button>
+    </div>
+  </div>
+
+  <!-- Edit Meal Modal -->
+  <div id="editMealModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Edit Meal</h3>
+        <button onclick="closeEditMealModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-zinc-400">Meal Name</label>
+          <input id="editMealName" type="text" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Calories (kcal)</label>
+            <input id="editMealCals" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Protein (g)</label>
+            <input id="editMealProtein" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="deleteEditingMeal()" class="px-3 py-2.5 rounded-xl bg-red-500/15 text-red-400 border border-red-500/30 text-xs font-semibold">Delete</button>
+        <button onclick="toggleFavEditingMeal()" class="px-3 py-2.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold">⭐ Save Fav</button>
+        <button onclick="saveEditingMeal()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Past Days</h3>
+        <button onclick="closeHistory()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div id="historyList" class="space-y-2 overflow-y-auto text-xs"></div>
     </div>
   </div>
 
@@ -304,7 +366,14 @@
           </div>
         </div>
       </div>
-      <div class="flex gap-2 pt-1">
+      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-zinc-800">
+        <button onclick="exportBackup()" class="py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-medium">⬇ Export Backup</button>
+        <label class="py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-medium text-center cursor-pointer">
+          ⬆ Import Backup
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+      </div>
+      <div class="flex gap-2">
         <button onclick="resetDemoCheatDay()" class="flex-1 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-medium">Reset Cheat Day</button>
         <button onclick="saveSettings()" class="flex-1 py-2 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold">Save Targets</button>
       </div>
@@ -327,40 +396,21 @@
       goalWeight: 79.0,
       weights: [],
       streak: 0,
+      lastDate: null,
       lastActiveDate: null,
       activeDates: [],
+      dayCompleted: false,
       cheatDayUsedMonth: null,
       cheatDayActiveToday: false,
-      meals: []
+      meals: [],
+      favorites: [],
+      history: {}
     };
 
     let state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("cuttrack_state") || "{}"));
     let pendingImageBase64 = null;
     let pendingMimeType = null;
-
-    function autoCalculateTargets(prefix) {
-      const gender = document.getElementById(`${prefix}Gender`).value;
-      const age = Number(document.getElementById(`${prefix}Age`).value) || 30;
-      const height = Number(document.getElementById(`${prefix}Height`).value) || 175;
-      const activity = parseFloat(document.getElementById(`${prefix}Activity`).value) || 1.55;
-      const weightInput = prefix === "ob"
-        ? parseFloat(document.getElementById("obStartWeight").value)
-        : (state.weights.length ? state.weights[state.weights.length - 1] : 80);
-      const weight = !isNaN(weightInput) && weightInput > 20 ? weightInput : 80;
-
-      // Mifflin-St Jeor BMR equation
-      const bmr = gender === "male"
-        ? (10 * weight) + (6.25 * height) - (5 * age) + 5
-        : (10 * weight) + (6.25 * height) - (5 * age) - 161;
-
-      const tdee = bmr * activity;
-      const minSafe = gender === "male" ? 1500 : 1200;
-      const deficitCals = Math.max(minSafe, Math.round((tdee - 500) / 10) * 10);
-      const recProtein = Math.round(weight * 1.8);
-
-      document.getElementById(`${prefix}Cals`).value = deficitCals;
-      document.getElementById(`${prefix}Protein`).value = recProtein;
-    }
+    let editingMealIndex = null;
 
     function todayKey() {
       const d = new Date();
@@ -376,6 +426,57 @@
     function currentMonthKey() {
       const d = new Date();
       return `${d.getFullYear()}-${d.getMonth() + 1}`;
+    }
+
+    // Automatic midnight rollover
+    function checkDailyRollover() {
+      const today = todayKey();
+      if (!state.history || typeof state.history !== "object") state.history = {};
+      if (!Array.isArray(state.favorites)) state.favorites = [];
+
+      if (state.lastDate && state.lastDate !== today) {
+        // Archive previous day if anything was logged
+        if ((state.meals && state.meals.length > 0) || state.waterMl > 0 || state.cheatDayActiveToday) {
+          const totalCals = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
+          const totalProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+          state.history[state.lastDate] = {
+            calories: totalCals,
+            protein: totalProtein,
+            waterMl: state.waterMl,
+            mealCount: state.meals.length,
+            cheatDay: state.cheatDayActiveToday
+          };
+        }
+        // Reset daily counters for the new day
+        state.meals = [];
+        state.waterMl = 0;
+        state.dayCompleted = false;
+        state.cheatDayActiveToday = false;
+      }
+      state.lastDate = today;
+    }
+
+    function autoCalculateTargets(prefix) {
+      const gender = document.getElementById(`${prefix}Gender`).value;
+      const age = Number(document.getElementById(`${prefix}Age`).value) || 30;
+      const height = Number(document.getElementById(`${prefix}Height`).value) || 175;
+      const activity = parseFloat(document.getElementById(`${prefix}Activity`).value) || 1.55;
+      const weightInput = prefix === "ob"
+        ? parseFloat(document.getElementById("obStartWeight").value)
+        : (state.weights.length ? state.weights[state.weights.length - 1] : 80);
+      const weight = !isNaN(weightInput) && weightInput > 20 ? weightInput : 80;
+
+      const bmr = gender === "male"
+        ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+        : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+
+      const tdee = bmr * activity;
+      const minSafe = gender === "male" ? 1500 : 1200;
+      const deficitCals = Math.max(minSafe, Math.round((tdee - 500) / 10) * 10);
+      const recProtein = Math.round(weight * 1.8);
+
+      document.getElementById(`${prefix}Cals`).value = deficitCals;
+      document.getElementById(`${prefix}Protein`).value = recProtein;
     }
 
     function recordDailyActivity() {
@@ -423,6 +524,7 @@
       state.proteinGoal = protein > 20 ? protein : 160;
       state.waterGoal = !isNaN(waterL) && waterL >= 0.5 ? Math.round(waterL * 1000) : 3000;
       state.streak = 0;
+      state.lastDate = todayKey();
       state.lastActiveDate = null;
       state.activeDates = [];
 
@@ -507,23 +609,168 @@
       }
       strip.innerHTML = stripHtml;
 
+      // Saved Favorites
+      const favSection = document.getElementById("favSection");
+      const favList = document.getElementById("favList");
+      if (state.favorites && state.favorites.length > 0) {
+        favSection.classList.remove("hidden");
+        favList.innerHTML = state.favorites.map((f, i) => `
+          <button onclick="quickAddFav(${i})" class="shrink-0 bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 rounded-xl px-3 py-2 text-left">
+            <p class="text-xs font-semibold text-white whitespace-nowrap">${f.mealName}</p>
+            <p class="text-[10px] text-zinc-400">${f.calories} kcal · <span class="text-emerald-400">${f.proteinGrams}g P</span></p>
+          </button>
+        `).join("");
+      } else {
+        favSection.classList.add("hidden");
+      }
+
+      // Meals list (tap to edit)
       const mealList = document.getElementById("mealList");
       if (state.meals.length === 0) {
         mealList.innerHTML = `<p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>`;
       } else {
-        mealList.innerHTML = state.meals.map((m) => `
-          <div class="flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3 py-2.5">
+        mealList.innerHTML = state.meals.map((m, i) => `
+          <button onclick="openEditMealModal(${i})" class="w-full text-left flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 rounded-xl px-3 py-2.5">
             <div>
               <p class="font-semibold text-white text-xs">${m.mealName}</p>
-              <p class="text-[11px] text-zinc-400">${m.shortTip || ""}</p>
+              <p class="text-[11px] text-zinc-400">${m.shortTip || "Tap to edit or save favourite"}</p>
             </div>
             <div class="text-right">
               <p class="font-bold text-white text-xs">${m.calories} kcal</p>
               <p class="text-[11px] text-emerald-400">${m.proteinGrams}g protein</p>
             </div>
-          </div>
+          </button>
         `).join("");
       }
+
+      // Done Eating button
+      const doneBtn = document.getElementById("doneEatingBtn");
+      const doneNote = document.getElementById("doneEatingNote");
+      if (state.dayCompleted) {
+        doneBtn.textContent = "Reopen Today's Log";
+        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        doneNote.classList.remove("hidden");
+      } else {
+        doneBtn.textContent = "✓ Done Eating for Today";
+        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700";
+        doneNote.classList.add("hidden");
+      }
+    }
+
+    function toggleDayDone() {
+      state.dayCompleted = !state.dayCompleted;
+      if (state.dayCompleted && (state.meals.length > 0 || state.cheatDayActiveToday)) {
+        recordDailyActivity();
+        const totalCals = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
+        const totalProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+        state.history[todayKey()] = {
+          calories: totalCals,
+          protein: totalProtein,
+          waterMl: state.waterMl,
+          mealCount: state.meals.length,
+          cheatDay: state.cheatDayActiveToday
+        };
+      }
+      saveState();
+    }
+
+    function openEditMealModal(idx) {
+      editingMealIndex = idx;
+      const m = state.meals[idx];
+      document.getElementById("editMealName").value = m.mealName;
+      document.getElementById("editMealCals").value = m.calories;
+      document.getElementById("editMealProtein").value = m.proteinGrams;
+      document.getElementById("editMealModal").classList.remove("hidden");
+    }
+    function closeEditMealModal() { document.getElementById("editMealModal").classList.add("hidden"); }
+    function saveEditingMeal() {
+      if (editingMealIndex === null) return;
+      state.meals[editingMealIndex].mealName = document.getElementById("editMealName").value.trim() || "Meal";
+      state.meals[editingMealIndex].calories = Number(document.getElementById("editMealCals").value) || 0;
+      state.meals[editingMealIndex].proteinGrams = Number(document.getElementById("editMealProtein").value) || 0;
+      saveState();
+      closeEditMealModal();
+    }
+    function deleteEditingMeal() {
+      if (editingMealIndex === null) return;
+      state.meals.splice(editingMealIndex, 1);
+      saveState();
+      closeEditMealModal();
+    }
+    function toggleFavEditingMeal() {
+      if (editingMealIndex === null) return;
+      const m = {
+        mealName: document.getElementById("editMealName").value.trim() || "Saved Meal",
+        calories: Number(document.getElementById("editMealCals").value) || 0,
+        proteinGrams: Number(document.getElementById("editMealProtein").value) || 0,
+        shortTip: "Quick-add favourite"
+      };
+      if (!state.favorites.some(f => f.mealName.toLowerCase() === m.mealName.toLowerCase())) {
+        state.favorites.unshift(m);
+      }
+      saveState();
+      closeEditMealModal();
+    }
+    function quickAddFav(idx) {
+      const fav = state.favorites[idx];
+      if (!fav) return;
+      state.meals.unshift(Object.assign({}, fav));
+      recordDailyActivity();
+      saveState();
+    }
+
+    function openHistory() {
+      const list = document.getElementById("historyList");
+      const keys = Object.keys(state.history || {}).sort().reverse();
+      if (keys.length === 0) {
+        list.innerHTML = `<p class="text-center text-zinc-500 py-4">No archived days yet. Tap "Done Eating for Today" or wait for tomorrow's auto-reset.</p>`;
+      } else {
+        list.innerHTML = keys.map(k => {
+          const d = state.history[k];
+          return `
+            <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5">
+              <div>
+                <p class="font-semibold text-white">${k} ${d.cheatDay ? '<span class="text-sky-300 text-[10px]">🛡️</span>' : ''}</p>
+                <p class="text-[11px] text-zinc-400">${d.mealCount} meals · ${(d.waterMl / 1000).toFixed(1)}L water</p>
+              </div>
+              <div class="text-right">
+                <p class="font-bold text-white">${d.calories} kcal</p>
+                <p class="text-[11px] text-emerald-400">${d.protein}g P</p>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("historyModal").classList.remove("hidden");
+    }
+    function closeHistory() { document.getElementById("historyModal").classList.add("hidden"); }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cuttrack-backup-${todayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          state = Object.assign({}, DEFAULT_STATE, imported);
+          saveState();
+          alert("Backup restored successfully!");
+          closeSettings();
+        } catch {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
     }
 
     function addWater(ml) { state.waterMl += ml; saveState(); }
@@ -665,7 +912,8 @@
       closeSettings();
     }
 
-    render();
+    checkDailyRollover();
+    saveState();
   </script>
 </body>
 </html>
