@@ -17,7 +17,6 @@
     .ring-transition { transition: stroke-dashoffset 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .bar-transition { transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-    /* Hero Snap Button Glow & Pulse */
     @keyframes snapGlow {
       0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.45), 0 8px 20px rgba(0, 0, 0, 0.5); }
       50% { box-shadow: 0 0 28px rgba(52, 211, 153, 0.75), 0 8px 24px rgba(16, 185, 129, 0.35); }
@@ -29,7 +28,6 @@
     }
     .snap-btn:active { transform: scale(0.95); }
 
-    /* Goal Hit Pulse */
     @keyframes goalPop {
       0% { transform: scale(1); }
       40% { transform: scale(1.03); box-shadow: 0 0 24px rgba(56, 189, 248, 0.45); }
@@ -37,7 +35,6 @@
     }
     .goal-pop { animation: goalPop 0.6s ease-out; }
 
-    /* Toast Slide */
     @keyframes toastIn {
       0% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
       15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -46,7 +43,6 @@
     }
     .toast-anim { animation: toastIn 2.8s ease-in-out forwards; }
 
-    /* Confetti Canvas */
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -118,8 +114,8 @@
       </div>
     </section>
 
-    <!-- Protein Target -->
-    <section id="proteinCard" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-2 shadow-lg transition">
+    <!-- Protein Target + Compact Carbs & Fat -->
+    <section id="proteinCard" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-2.5 shadow-lg transition">
       <div class="flex justify-between items-baseline">
         <span class="text-sm font-semibold text-white">Protein Target</span>
         <span id="proteinText" class="text-xs font-medium text-emerald-400">0g / 160g</span>
@@ -127,7 +123,13 @@
       <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
         <div id="proteinBar" class="bar-transition h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full" style="width: 0%"></div>
       </div>
-      <p id="proteinLeft" class="text-[11px] text-zinc-400">160g to go</p>
+      <div class="flex items-center justify-between pt-0.5 text-[11px]">
+        <p id="proteinLeft" class="text-zinc-400">160g to go</p>
+        <div class="flex items-center gap-3 text-zinc-400 tabular-nums">
+          <span>Carbs: <strong id="carbsTotal" class="text-amber-300 font-semibold">0g</strong></span>
+          <span>Fat: <strong id="fatTotal" class="text-rose-300 font-semibold">0g</strong></span>
+        </div>
+      </div>
     </section>
 
     <!-- Water Intake -->
@@ -151,7 +153,7 @@
       </div>
     </section>
 
-    <!-- Weight & Progress -->
+    <!-- Weight & Goal Progress Line Chart -->
     <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
       <div class="flex items-center justify-between">
         <div>
@@ -161,6 +163,9 @@
         <button onclick="logWeightPrompt()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 active:scale-95 transition">
           + Weigh-in
         </button>
+      </div>
+      <div id="weightChartWrap" class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-2.5">
+        <svg id="weightChart" class="w-full h-28 overflow-visible" viewBox="0 0 300 90"></svg>
       </div>
       <div class="flex items-center justify-between text-xs bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3 py-2">
         <span class="text-zinc-400">Latest change</span>
@@ -305,6 +310,16 @@
           <div>
             <label class="text-zinc-400">Protein (g)</label>
             <input id="editMealProtein" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-zinc-400">Carbs (g)</label>
+            <input id="editMealCarbs" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="text-zinc-400">Fat (g)</label>
+            <input id="editMealFat" type="number" class="w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
           </div>
         </div>
       </div>
@@ -469,7 +484,6 @@
     let pendingMimeType = null;
     let editingMealIndex = null;
 
-    // Celebration Helpers (Confetti + Toast + Card Pop)
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
       el.textContent = msg;
@@ -529,6 +543,50 @@
       requestAnimationFrame(frame);
     }
 
+    function renderWeightChart() {
+      const svg = document.getElementById("weightChart");
+      const weights = state.weights || [];
+      if (weights.length === 0) {
+        svg.innerHTML = `<text x="150" y="50" text-anchor="middle" fill="#71717a" font-size="11">Tap + Weigh-in to start your progress chart</text>`;
+        return;
+      }
+
+      const goal = state.goalWeight || 79;
+      const allVals = weights.concat([goal]);
+      const minV = Math.min(...allVals) - 1;
+      const maxV = Math.max(...allVals) + 1;
+      const span = Math.max(1, maxV - minV);
+      const padX = 18;
+      const padY = 14;
+      const w = 300 - padX * 2;
+      const h = 90 - padY * 2;
+
+      const yFor = (val) => padY + h - ((val - minV) / span) * h;
+      const xFor = (idx) => weights.length === 1 ? padX + w / 2 : padX + (idx / (weights.length - 1)) * w;
+
+      const goalY = yFor(goal);
+      let pathD = "";
+      let dots = "";
+      weights.forEach((val, i) => {
+        const x = xFor(i);
+        const y = yFor(val);
+        pathD += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
+        dots += `<circle cx="${x}" cy="${y}" r="3.5" fill="#10b981" stroke="#09090b" stroke-width="1.5" />`;
+      });
+
+      const lastX = xFor(weights.length - 1);
+      const lastY = yFor(weights[weights.length - 1]);
+      const lastVal = weights[weights.length - 1].toFixed(1);
+
+      svg.innerHTML = `
+        <line x1="${padX}" y1="${goalY}" x2="${300 - padX}" y2="${goalY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
+        <text x="${300 - padX}" y="${Math.max(10, goalY - 4)}" text-anchor="end" fill="#38bdf8" font-size="9" font-weight="bold">Goal ${goal.toFixed(1)} kg</text>
+        ${weights.length > 1 ? `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+        ${dots}
+        <text x="${lastX}" y="${Math.max(11, lastY - 8)}" text-anchor="middle" fill="#f4f4f5" font-size="9.5" font-weight="bold">${lastVal}</text>
+      `;
+    }
+
     function todayKey() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -554,9 +612,13 @@
         if ((state.meals && state.meals.length > 0) || state.waterMl > 0 || state.cheatDayActiveToday) {
           const totalCals = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
           const totalProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+          const totalCarbs = state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0);
+          const totalFat = state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0);
           state.history[state.lastDate] = {
             calories: totalCals,
             protein: totalProtein,
+            carbs: totalCarbs,
+            fat: totalFat,
             waterMl: state.waterMl,
             mealCount: state.meals.length,
             cheatDay: state.cheatDayActiveToday
@@ -653,6 +715,8 @@
 
       const eaten = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
       const protein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+      const carbs = state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0);
+      const fat = state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0);
       const remaining = Math.max(0, state.calGoal - eaten);
       const calPct = Math.min(100, Math.round((eaten / state.calGoal) * 100));
 
@@ -669,6 +733,8 @@
       document.getElementById("proteinText").textContent = `${protein}g / ${state.proteinGoal}g`;
       document.getElementById("proteinBar").style.width = `${pPct}%`;
       document.getElementById("proteinLeft").textContent = protein >= state.proteinGoal ? "Protein target smashed! 💪" : `${state.proteinGoal - protein}g to go`;
+      document.getElementById("carbsTotal").textContent = `${carbs}g`;
+      document.getElementById("fatTotal").textContent = `${fat}g`;
 
       const wGoal = state.waterGoal || 3000;
       const wPct = Math.min(100, Math.round((state.waterMl / wGoal) * 100));
@@ -688,6 +754,7 @@
         document.getElementById("weightSummary").textContent = `Tap + Weigh-in → ${state.goalWeight.toFixed(1)} kg goal`;
         document.getElementById("weightChange").textContent = "—";
       }
+      renderWeightChart();
 
       document.getElementById("streakCount").textContent = state.streak || 0;
       document.getElementById("streakSub").textContent = state.streak > 0
@@ -741,18 +808,20 @@
       if (state.meals.length === 0) {
         mealList.innerHTML = `<p class="py-2 text-center text-zinc-500">No meals logged yet. Snap a photo below!</p>`;
       } else {
-        mealList.innerHTML = state.meals.map((m, i) => `
+        mealList.innerHTML = state.meals.map((m, i) => {
+          const cfText = (m.carbsGrams || m.fatGrams) ? ` · <span class="text-amber-300">${m.carbsGrams || 0}g C</span> · <span class="text-rose-300">${m.fatGrams || 0}g F</span>` : "";
+          return `
           <button onclick="openEditMealModal(${i})" class="w-full text-left flex items-center justify-between bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 active:scale-[0.98] transition rounded-xl px-3 py-2.5">
-            <div>
+            <div class="pr-2">
               <p class="font-semibold text-white text-xs">${m.mealName}</p>
               <p class="text-[11px] text-zinc-400">${m.shortTip || "Tap to edit or save favourite"}</p>
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <p class="font-bold text-white text-xs">${m.calories} kcal</p>
-              <p class="text-[11px] text-emerald-400">${m.proteinGrams}g protein</p>
+              <p class="text-[10px] text-emerald-400">${m.proteinGrams}g P${cfText}</p>
             </div>
-          </button>
-        `).join("");
+          </button>`;
+        }).join("");
       }
 
       const doneBtn = document.getElementById("doneEatingBtn");
@@ -774,9 +843,13 @@
         recordDailyActivity();
         const totalCals = state.meals.reduce((s, m) => s + Number(m.calories || 0), 0);
         const totalProtein = state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0);
+        const totalCarbs = state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0);
+        const totalFat = state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0);
         state.history[todayKey()] = {
           calories: totalCals,
           protein: totalProtein,
+          carbs: totalCarbs,
+          fat: totalFat,
           waterMl: state.waterMl,
           mealCount: state.meals.length,
           cheatDay: state.cheatDayActiveToday
@@ -793,6 +866,8 @@
       document.getElementById("editMealName").value = m.mealName;
       document.getElementById("editMealCals").value = m.calories;
       document.getElementById("editMealProtein").value = m.proteinGrams;
+      document.getElementById("editMealCarbs").value = m.carbsGrams || 0;
+      document.getElementById("editMealFat").value = m.fatGrams || 0;
       document.getElementById("editMealModal").classList.remove("hidden");
     }
     function closeEditMealModal() { document.getElementById("editMealModal").classList.add("hidden"); }
@@ -801,6 +876,8 @@
       state.meals[editingMealIndex].mealName = document.getElementById("editMealName").value.trim() || "Meal";
       state.meals[editingMealIndex].calories = Number(document.getElementById("editMealCals").value) || 0;
       state.meals[editingMealIndex].proteinGrams = Number(document.getElementById("editMealProtein").value) || 0;
+      state.meals[editingMealIndex].carbsGrams = Number(document.getElementById("editMealCarbs").value) || 0;
+      state.meals[editingMealIndex].fatGrams = Number(document.getElementById("editMealFat").value) || 0;
       saveState();
       closeEditMealModal();
     }
@@ -816,6 +893,8 @@
         mealName: document.getElementById("editMealName").value.trim() || "Saved Meal",
         calories: Number(document.getElementById("editMealCals").value) || 0,
         proteinGrams: Number(document.getElementById("editMealProtein").value) || 0,
+        carbsGrams: Number(document.getElementById("editMealCarbs").value) || 0,
+        fatGrams: Number(document.getElementById("editMealFat").value) || 0,
         shortTip: "Quick-add favourite"
       };
       if (!state.favorites.some(f => f.mealName.toLowerCase() === m.mealName.toLowerCase())) {
@@ -859,7 +938,7 @@
               </div>
               <div class="text-right">
                 <p class="font-bold text-white">${d.calories} kcal</p>
-                <p class="text-[11px] text-emerald-400">${d.protein}g P</p>
+                <p class="text-[10px] text-emerald-400">${d.protein}g P · ${d.carbs || 0}g C · ${d.fat || 0}g F</p>
               </div>
             </div>
           `;
@@ -1001,6 +1080,8 @@
             mealName: note || "Logged Meal (Demo)",
             calories: 480,
             proteinGrams: 38,
+            carbsGrams: 42,
+            fatGrams: 16,
             shortTip: "Check Vercel logs if live API fails"
           });
           recordDailyActivity();
