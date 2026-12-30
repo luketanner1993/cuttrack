@@ -5,102 +5,120 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel" });
+    return res.status(500).json({ error: "Missing GEMINI_API_KEY in Vercel environment variables." });
   }
 
-  try {
-    const { imageBase64, mimeType, note } = req.body || {};
+  const { imageBase64, mimeType, note } = req.body || {};
+  if (!imageBase64 && (!note || !note.trim())) {
+    return res.status(400).json({ error: "Please provide a photo or a meal description." });
+  }
 
-    const promptText = `You are a precision sports nutritionist and calorie-estimation AI.
+  const systemPrompt = `
+You are an expert UK registered dietitian and computer-vision food analyst for CutTrack.
+Your #1 priority is MAXIMUM COUNTING AND CALORIE PRECISION.
 
-STEP 1 — FOOD CHECK:
-Check if the photo and/or user note contains any food, drink, supplement, or nutrition label.
-- If the image clearly shows non-food items (e.g. a TV, Christmas tree, furniture, pet, person, car, room) AND the user note does not describe a food or drink, return:
-  { "isFood": false, "reason": "Brief explanation of what you see instead" }
+CRITICAL STEP-BY-STEP PROTOCOL (do this mentally BEFORE outputting JSON):
+1. NON-FOOD CHECK: If there is clearly no food or drink in the image/note, return {"isFood": false, "reason": "Brief explanation"}.
+2. EXACT VISUAL COUNTING: For every discrete food item visible (sausages, pigs in blankets, tater tots, nuggets, skewers, dates, slices, eggs, etc.), count them carefully ONE BY ONE. Double-check overlapping or shadowed items (like dark plate backgrounds or wooden skewers). NEVER guess a round number if you can count the exact pieces.
+3. COMPOSITE ITEMS: If a single skewer/piece has multiple ingredients (e.g., a slice of chorizo AND a breaded nugget on the same skewer), list them separately or explicitly calculate BOTH ingredients per skewer × exact skewer count.
+4. UK PORTION & LABEL CALIBRATION:
+   - Use standard UK supermarket nutritional values and realistic UK portion sizes (e.g. Aldi/Tesco/Sainsbury's).
+   - If a nutrition label is visible on packaging, prioritize the exact label numbers and scale strictly by the user's stated quantity/fraction.
+   - Account for cooking method (oven-baked vs deep-fried, visible oil/butter sheen).
+5. USER NOTE PRIORITY: If the user specifies an exact count or weight (e.g., "I had 5", "ate half", "200g"), follow it strictly and scale per unit.
+6. MACRO MATH CHECK: Ensure total calories match (proteinGrams * 4) + (carbsGrams * 4) + (fatGrams * 9) within ±5%, and ensure the sum of breakdown item calories equals the total calories.
 
-STEP 2 — MAXIMUM-ACCURACY NUTRITION ESTIMATION:
-1. Packaged Foods / Labels:
-   - If a nutrition label or front-of-pack traffic light is visible, read those exact numbers.
-   - Distinguish carefully between "per 100g", "per serving", and "whole pack/bag" (e.g. a 140g sharing bag of crisps).
-   - If the user note specifies a fraction or gram weight (e.g. "half the bag", "30g", "a handful ~25g"), scale the numbers strictly to what they ate.
-   - If no portion is specified for a packaged item, default to 1 standard single serving if it's a large multi-serve pack/tub, or the whole pack if it's a standard single-serve item—and clearly state which you used in "shortTip".
-2. Homemade / Restaurant Meals:
-   - Use plate diameter, cutlery, hands, or packaging as visual scale cues to estimate each component's weight in grams.
-   - Break the meal down into individual ingredients (protein, carbs, veg, sauce/dressing, cooking fat).
-   - Account realistically for hidden calories (cooking oil, butter, creamy sauces, glazes, milk/sugar in drinks).
-   - Adjust calories/protein/carbs/fat strictly to match the sum of your "breakdown" items.
-3. User note (highest priority): "${note || "None"}"
-
-Return ONLY valid JSON with these exact keys (no markdown fences, no extra text):
+Return ONLY valid JSON with this exact structure (no markdown code fences):
 {
   "isFood": true,
-  "mealName": "Concise descriptive name",
-  "calories": number,
-  "proteinGrams": number,
-  "carbsGrams": number,
-  "fatGrams": number,
-  "estimatedWeightGrams": number,
+  "mealName": "Concise, accurate meal name",
+  "quantity": 1,
+  "calories": 520,
+  "proteinGrams": 22,
+  "carbsGrams": 35,
+  "fatGrams": 34,
   "confidence": "high" | "medium" | "low",
-  "shortTip": "Portion assumption + 1 brief note (e.g. 'Assumed 1x 30g serving' or 'Includes ~1 tbsp oil')",
+  "shortTip": "Explicitly state your exact counts and key assumption (e.g., 'Counted 5 pigs in blankets, 6 tater tots, 3 chorizo + nugget skewers')",
   "breakdown": [
-    { "item": "Ingredient name", "grams": number, "calories": number }
+    {
+      "item": "Pigs in blankets (5 pieces)",
+      "grams": 100,
+      "calories": 280
+    }
   ]
-}`;
+}
+`.trim();
 
-    const parts = [{ text: promptText }];
-    if (imageBase64) {
-      parts.push({
-        inlineData: {
-          mimeType: mimeType || "image/jpeg",
-          data: imageBase64
-        }
-      });
-    }
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.1
-          }
-        })
-      }
-    );
-
-    const data = await response.json();
-    if (!response.ok) {
-      return res.status(500).json({ error: data.error?.message || "Gemini API error" });
-    }
-
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const cleaned = rawText.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(cleaned);
-
-    if (parsed.isFood === false) {
-      return res.status(200).json({
-        isFood: false,
-        reason: parsed.reason || "No food or drink detected in this photo."
-      });
-    }
-
-    return res.status(200).json({
-      isFood: true,
-      mealName: parsed.mealName || note || "Logged Meal",
-      calories: Math.round(Number(parsed.calories) || 0),
-      proteinGrams: Math.round((Number(parsed.proteinGrams) || 0) * 10) / 10,
-      carbsGrams: Math.round((Number(parsed.carbsGrams) || 0) * 10) / 10,
-      fatGrams: Math.round((Number(parsed.fatGrams) || 0) * 10) / 10,
-      estimatedWeightGrams: Math.round(Number(parsed.estimatedWeightGrams) || 0),
-      confidence: parsed.confidence || "medium",
-      shortTip: parsed.shortTip || "",
-      breakdown: Array.isArray(parsed.breakdown) ? parsed.breakdown : []
-    });
-  } catch (err) {
-    return res.status(500).json({ error: err.message || "Failed to analyze meal" });
+  const userParts = [];
+  if (note && note.trim()) {
+    userParts.push({ text: `User note: "${note.trim()}"` });
+  } else {
+    userParts.push({ text: "Analyze this meal photo with exact item-by-item counting." });
   }
+
+  if (imageBase64) {
+    userParts.push({
+      inline_data: {
+        mime_type: mimeType || "image/jpeg",
+        data: imageBase64
+      }
+    });
+  }
+
+  const payload = {
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: "user", parts: userParts }],
+    generationConfig: {
+      temperature: 0.1,
+      topP: 0.8,
+      responseMimeType: "application/json"
+    }
+  };
+
+  const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError = null;
+
+  for (const model of modelsToTry) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const apiRes = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await apiRes.json().catch(() => ({}));
+
+        if (!apiRes.ok) {
+          const msg = data?.error?.message || `HTTP ${apiRes.status}`;
+          lastError = new Error(msg);
+          // Retry on temporary overload / rate limit
+          if ((apiRes.status === 503 || apiRes.status === 429) && attempt === 0) {
+            await new Promise((r) => setTimeout(r, 1200));
+            continue;
+          }
+          break; // Try next fallback model
+        }
+
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error("Empty response from Gemini.");
+        }
+
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+        const parsed = JSON.parse(cleaned);
+        return res.status(200).json(parsed);
+      } catch (err) {
+        lastError = err;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 800));
+        }
+      }
+    }
+  }
+
+  return res.status(502).json({
+    error: lastError?.message || "Failed to analyze meal. Please try again."
+  });
 }
