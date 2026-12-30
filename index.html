@@ -245,7 +245,7 @@
     </button>
   </div>
 
-  <!-- Edit Meal Modal -->
+  <!-- Edit Meal Modal with -/+ Quantity Counter -->
   <div id="editMealModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 my-auto">
       <div class="flex items-center justify-between">
@@ -256,17 +256,16 @@
         <button onclick="closeEditMealModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
       </div>
 
+      <!-- Quantity Counter (+1 / -1) -->
       <div class="space-y-2 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
-        <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">How much did you eat?</p>
-        <div class="grid grid-cols-4 gap-1.5">
-          <button type="button" onclick="scaleEditingMeal(0.25)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-zinc-700 text-xs font-bold text-white active:scale-95 transition">¼ (25%)</button>
-          <button type="button" onclick="scaleEditingMeal(0.5)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-zinc-700 text-xs font-bold text-white active:scale-95 transition">½ (50%)</button>
-          <button type="button" onclick="scaleEditingMeal(0.75)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-zinc-700 text-xs font-bold text-white active:scale-95 transition">¾ (75%)</button>
-          <button type="button" onclick="scaleEditingMeal(1)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-zinc-700 text-xs font-bold text-white active:scale-95 transition">1x Full</button>
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Quantity</p>
+          <p id="qtyUnitHint" class="text-[10px] text-emerald-400 font-semibold"></p>
         </div>
-        <div class="flex gap-1.5 pt-1">
-          <input id="customPortionPct" type="number" min="1" max="500" placeholder="Custom % (e.g. 30)" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
-          <button type="button" onclick="applyCustomPortionPct()" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold">Apply %</button>
+        <div class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-xl p-1.5">
+          <button type="button" onclick="stepEditQty(-1)" class="w-11 h-10 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xl font-black text-white active:scale-90 transition">−</button>
+          <input id="editQtyInput" type="number" min="1" step="1" onchange="setEditQty(this.value)" class="w-20 bg-transparent text-center text-2xl font-black text-white tabular-nums outline-none" />
+          <button type="button" onclick="stepEditQty(1)" class="w-11 h-10 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xl font-black text-zinc-950 active:scale-90 transition">+</button>
         </div>
       </div>
 
@@ -354,7 +353,7 @@
       </div>
 
       <div class="flex gap-2">
-        <input id="mealNote" type="text" placeholder="Add grams, extras, or sauce..." class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        <input id="mealNote" type="text" placeholder="Add count, grams, or extras (e.g. I had 5)..." class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
         <button onclick="startVoiceInput()" class="px-3.5 rounded-xl bg-zinc-800 border border-zinc-700 text-white hover:bg-zinc-700" title="Voice input">🎙️</button>
       </div>
       <p id="analyzeStatus" class="hidden text-xs text-emerald-400 font-medium"></p>
@@ -499,7 +498,8 @@
     let pendingImageBase64 = null;
     let pendingMimeType = null;
     let editingMealIndex = null;
-    let baseEditValues = null;
+    let editQty = 1;
+    let unitValues = null; // per-1-item macros
     let activeMealTab = "all";
     let selectedLogCategory = guessMealCategory();
 
@@ -530,6 +530,14 @@
       return inch === 12 ? { ft: ft + 1, inch: 0 } : { ft, inch };
     }
 
+    function detectQuantityFromMeal(m) {
+      if (m.quantity && m.quantity > 0) return Number(m.quantity);
+      const text = `${m.shortTip || ""} ${m.mealName || ""}`;
+      const hadMatch = text.match(/(?:i had|had|for|of)\s+(\d+)\b/i);
+      if (hadMatch) return Math.max(1, parseInt(hadMatch[1], 10));
+      return 1;
+    }
+
     function guessMealCategory() {
       const h = new Date().getHours();
       if (h < 11) return "breakfast";
@@ -547,13 +555,13 @@
 
     function computeTargets(gender, age, heightCm, weight, activity, paceKgPerWeek = 0.5) {
       const bmrBase = (10 * weight) + (6.25 * heightCm) - (5 * age);
-      let bmr = bmrBase - 78; // neutral midpoint for 'other' / prefer not to say
+      let bmr = bmrBase - 78;
       let minSafe = 1350;
       if (gender === "male") { bmr = bmrBase + 5; minSafe = 1500; }
       else if (gender === "female") { bmr = bmrBase - 161; minSafe = 1200; }
 
       const tdee = bmr * activity;
-      const dailyDeficit = Math.round(paceKgPerWeek * 1100); // 0.5kg/wk ≈ 550 kcal/day
+      const dailyDeficit = Math.round(paceKgPerWeek * 1100);
       const rawCals = Math.round((tdee - dailyDeficit) / 10) * 10;
       const cals = Math.max(minSafe, rawCals);
       const hitFloor = rawCals < minSafe;
@@ -579,7 +587,6 @@
       document.getElementById("onboardingModal").classList.remove("hidden");
       renderObStep();
     }
-
     function reopenOnboarding() { closeSettings(); openOnboarding(); }
 
     function setObWeightFromInput(field, unit) {
@@ -597,24 +604,19 @@
       }
       renderObStep();
     }
-
     function stepObWeight(field, deltaKg) {
       obData[field] = Math.min(300, Math.max(25, +(obData[field] + deltaKg).toFixed(1)));
       renderObStep();
     }
-
     function renderWeightStep(field, title, subtitle) {
-      const unit = obData.weightUnit;
-      const valKg = obData[field];
+      const unit = obData.weightUnit, valKg = obData[field];
       const delta = unit === "lb" ? +(0.1 / KG_TO_LB) : 0.1;
-
       const unitToggle = `
         <div class="grid grid-cols-3 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
           ${[["kg", "kg"], ["lb", "lbs"], ["st", "st / lb"]].map(([u, label]) => `
             <button type="button" onclick="obData.weightUnit='${u}';renderObStep()" class="py-1.5 rounded-lg transition ${unit === u ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400'}">${label}</button>
           `).join("")}
         </div>`;
-
       let inputArea = "";
       if (unit === "st") {
         const { st, lb } = kgToStoneObj(valKg);
@@ -638,14 +640,7 @@
           </div>
           <p class="text-[11px] text-zinc-500 text-center">Tap the number to type exact decimals (e.g. 89.2), or use − / + for 0.1 steps.</p>`;
       }
-
-      return `
-        <div>
-          <h2 class="text-3xl font-black text-white tracking-tight">${title}</h2>
-          <p class="text-sm text-zinc-400 mt-1.5">${subtitle}</p>
-        </div>
-        ${unitToggle}
-        ${inputArea}`;
+      return `<div><h2 class="text-3xl font-black text-white tracking-tight">${title}</h2><p class="text-sm text-zinc-400 mt-1.5">${subtitle}</p></div>${unitToggle}${inputArea}`;
     }
 
     function renderObStep() {
@@ -656,239 +651,88 @@
       document.getElementById("obNextBtn").textContent = obStep === 8 ? "Start My Cut 🚀" : "Continue";
 
       if (obStep === 1) {
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Tell us about you</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">We'll personalise your calorie target and daily motivation.</p>
-          </div>
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Tell us about you</h2><p class="text-sm text-zinc-400 mt-1.5">We'll personalise your calorie target and daily motivation.</p></div>
           <div class="space-y-4">
-            <div>
-              <label class="text-xs font-bold uppercase tracking-wider text-zinc-400">Your Name</label>
-              <input id="wizName" type="text" value="${obData.name}" placeholder="e.g. Luke" class="w-full mt-2 bg-zinc-900 border-2 border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-4 text-xl font-bold text-white outline-none" />
-            </div>
-            <div>
-              <label class="text-xs font-bold uppercase tracking-wider text-zinc-400">Date of Birth</label>
-              <input id="wizDob" type="date" value="${obData.dob}" class="w-full mt-2 bg-zinc-900 border-2 border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-4 text-xl font-bold text-white outline-none" />
-            </div>
+            <div><label class="text-xs font-bold uppercase tracking-wider text-zinc-400">Your Name</label><input id="wizName" type="text" value="${obData.name}" placeholder="e.g. Luke" class="w-full mt-2 bg-zinc-900 border-2 border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-4 text-xl font-bold text-white outline-none" /></div>
+            <div><label class="text-xs font-bold uppercase tracking-wider text-zinc-400">Date of Birth</label><input id="wizDob" type="date" value="${obData.dob}" class="w-full mt-2 bg-zinc-900 border-2 border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-4 text-xl font-bold text-white outline-none" /></div>
           </div>`;
       } else if (obStep === 2) {
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Choose your sex</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Helps refine your resting metabolic rate.</p>
-          </div>
-          <div class="space-y-3">
-            ${[["male", "Male"], ["female", "Female"], ["other", "Prefer not to say"]].map(([v, label]) => `
-              <button type="button" onclick="obData.gender='${v}';renderObStep()" class="w-full py-4 rounded-2xl text-lg font-extrabold border-2 transition active:scale-[0.98] ${obData.gender===v ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-white border-zinc-800'}">${label}</button>
-            `).join("")}
-          </div>`;
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Choose your sex</h2><p class="text-sm text-zinc-400 mt-1.5">Helps refine your resting metabolic rate.</p></div>
+          <div class="space-y-3">${[["male", "Male"], ["female", "Female"], ["other", "Prefer not to say"]].map(([v, label]) => `<button type="button" onclick="obData.gender='${v}';renderObStep()" class="w-full py-4 rounded-2xl text-lg font-extrabold border-2 transition active:scale-[0.98] ${obData.gender===v ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-white border-zinc-800'}">${label}</button>`).join("")}</div>`;
       } else if (obStep === 3) {
         content.innerHTML = renderWeightStep("weight", "Current weight", "Enter your exact starting weight.");
       } else if (obStep === 4) {
         content.innerHTML = renderWeightStep("goalWeight", "Goal weight", "Where do you want to land?");
       } else if (obStep === 5) {
         const unit = obData.heightUnit;
-        const unitToggle = `
-          <div class="grid grid-cols-2 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
-            <button type="button" onclick="obData.heightUnit='cm';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='cm'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">cm</button>
-            <button type="button" onclick="obData.heightUnit='ft';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='ft'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">ft / in</button>
-          </div>`;
+        const unitToggle = `<div class="grid grid-cols-2 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 text-xs font-bold"><button type="button" onclick="obData.heightUnit='cm';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='cm'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">cm</button><button type="button" onclick="obData.heightUnit='ft';renderObStep()" class="py-1.5 rounded-lg transition ${unit==='ft'?'bg-emerald-500 text-zinc-950':'text-zinc-400'}">ft / in</button></div>`;
         let hInput = "";
         if (unit === "ft") {
           const { ft, inch } = cmToFtIn(obData.heightCm);
-          hInput = `
-            <div class="flex items-center justify-center gap-2 bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
-              <input id="wizFtInput" type="number" inputmode="numeric" value="${ft}" onchange="obData.heightCm=Math.round((parseFloat(this.value||0)*12+parseFloat(document.getElementById('wizInInput').value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" />
-              <span class="text-sm font-bold text-zinc-400">ft</span>
-              <input id="wizInInput" type="number" inputmode="numeric" value="${inch}" onchange="obData.heightCm=Math.round((parseFloat(document.getElementById('wizFtInput').value||0)*12+parseFloat(this.value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" />
-              <span class="text-sm font-bold text-zinc-400">in</span>
-            </div>`;
+          hInput = `<div class="flex items-center justify-center gap-2 bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4"><input id="wizFtInput" type="number" inputmode="numeric" value="${ft}" onchange="obData.heightCm=Math.round((parseFloat(this.value||0)*12+parseFloat(document.getElementById('wizInInput').value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" /><span class="text-sm font-bold text-zinc-400">ft</span><input id="wizInInput" type="number" inputmode="numeric" value="${inch}" onchange="obData.heightCm=Math.round((parseFloat(document.getElementById('wizFtInput').value||0)*12+parseFloat(this.value||0))*2.54);renderObStep()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-2xl py-3 text-center text-3xl font-black text-white outline-none" /><span class="text-sm font-bold text-zinc-400">in</span></div>`;
         } else {
-          hInput = `
-            <div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4">
-              <button type="button" onclick="obData.heightCm=Math.max(120,obData.heightCm-1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">−</button>
-              <div class="flex items-baseline justify-center gap-1">
-                <input type="number" inputmode="numeric" value="${obData.heightCm}" onchange="obData.heightCm=Math.min(230,Math.max(120,parseInt(this.value||175,10)));renderObStep()" class="w-28 bg-transparent text-center text-5xl font-black text-white tabular-nums outline-none" />
-                <span class="text-lg font-bold text-zinc-400">cm</span>
-              </div>
-              <button type="button" onclick="obData.heightCm=Math.min(230,obData.heightCm+1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">+</button>
-            </div>`;
+          hInput = `<div class="flex items-center justify-between bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-4"><button type="button" onclick="obData.heightCm=Math.max(120,obData.heightCm-1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">−</button><div class="flex items-baseline justify-center gap-1"><input type="number" inputmode="numeric" value="${obData.heightCm}" onchange="obData.heightCm=Math.min(230,Math.max(120,parseInt(this.value||175,10)));renderObStep()" class="w-28 bg-transparent text-center text-5xl font-black text-white tabular-nums outline-none" /><span class="text-lg font-bold text-zinc-400">cm</span></div><button type="button" onclick="obData.heightCm=Math.min(230,obData.heightCm+1);renderObStep()" class="w-12 h-12 rounded-full bg-zinc-800 text-2xl font-bold text-white active:scale-90 transition">+</button></div>`;
         }
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Your height</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Pick your height in cm or feet & inches.</p>
-          </div>
-          ${unitToggle}
-          ${hInput}`;
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Your height</h2><p class="text-sm text-zinc-400 mt-1.5">Pick your height in cm or feet & inches.</p></div>${unitToggle}${hInput}`;
       } else if (obStep === 6) {
-        const opts = [
-          { v: 1.2, t: "Sedentary", d: "Desk job, minimal exercise" },
-          { v: 1.375, t: "Lightly Active", d: "1–3 workouts per week" },
-          { v: 1.55, t: "Moderately Active", d: "3–5 workouts per week" },
-          { v: 1.725, t: "Very Active", d: "6–7 intense workouts per week" }
-        ];
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Activity level</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Be honest so your deficit feels sustainable.</p>
-          </div>
-          <div class="space-y-2.5">
-            ${opts.map(o => `
-              <button type="button" onclick="obData.activity=${o.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.activity===o.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}">
-                <p class="text-base font-extrabold text-white">${o.t}</p>
-                <p class="text-xs text-zinc-400 mt-0.5">${o.d}</p>
-              </button>`).join("")}
-          </div>`;
+        const opts = [{ v: 1.2, t: "Sedentary", d: "Desk job, minimal exercise" }, { v: 1.375, t: "Lightly Active", d: "1–3 workouts per week" }, { v: 1.55, t: "Moderately Active", d: "3–5 workouts per week" }, { v: 1.725, t: "Very Active", d: "6–7 intense workouts per week" }];
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Activity level</h2><p class="text-sm text-zinc-400 mt-1.5">Be honest so your deficit feels sustainable.</p></div><div class="space-y-2.5">${opts.map(o => `<button type="button" onclick="obData.activity=${o.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.activity===o.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}"><p class="text-base font-extrabold text-white">${o.t}</p><p class="text-xs text-zinc-400 mt-0.5">${o.d}</p></button>`).join("")}</div>`;
       } else if (obStep === 7) {
-        const paces = [
-          { v: 0.25, t: "0.25 kg / week", d: "Gentle & easy to maintain (~275 kcal deficit)" },
-          { v: 0.5, t: "0.5 kg / week", d: "Recommended steady cut (~550 kcal deficit)" },
-          { v: 0.75, t: "0.75 kg / week", d: "Fast & focused (~825 kcal deficit)" },
-          { v: 1.0, t: "1.0 kg / week", d: "Aggressive (~1,100 kcal deficit, safe floor applied)" }
-        ];
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Weekly pace</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">How fast do you want to lose weight?</p>
-          </div>
-          <div class="space-y-2.5">
-            ${paces.map(p => `
-              <button type="button" onclick="obData.paceKgPerWeek=${p.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.paceKgPerWeek===p.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}">
-                <p class="text-base font-extrabold text-white">${p.t}</p>
-                <p class="text-xs text-zinc-400 mt-0.5">${p.d}</p>
-              </button>`).join("")}
-          </div>`;
+        const paces = [{ v: 0.25, t: "0.25 kg / week", d: "Gentle & easy to maintain (~275 kcal deficit)" }, { v: 0.5, t: "0.5 kg / week", d: "Recommended steady cut (~550 kcal deficit)" }, { v: 0.75, t: "0.75 kg / week", d: "Fast & focused (~825 kcal deficit)" }, { v: 1.0, t: "1.0 kg / week", d: "Aggressive (~1,100 kcal deficit, safe floor applied)" }];
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Weekly pace</h2><p class="text-sm text-zinc-400 mt-1.5">How fast do you want to lose weight?</p></div><div class="space-y-2.5">${paces.map(p => `<button type="button" onclick="obData.paceKgPerWeek=${p.v};renderObStep()" class="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.98] ${obData.paceKgPerWeek===p.v ? 'bg-emerald-500/15 border-emerald-400' : 'bg-zinc-900 border-zinc-800'}"><p class="text-base font-extrabold text-white">${p.t}</p><p class="text-xs text-zinc-400 mt-0.5">${p.d}</p></button>`).join("")}</div>`;
       } else if (obStep === 8) {
         const age = calcAgeFromDob(obData.dob);
         const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity, obData.paceKgPerWeek);
         const kgToLose = Math.max(0, obData.weight - obData.goalWeight);
         const estWeeks = kgToLose > 0 ? Math.ceil(kgToLose / obData.paceKgPerWeek) : 0;
-        content.innerHTML = `
-          <div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Your custom plan</h2>
-            <p class="text-sm text-zinc-400 mt-1.5">Calculated for <strong>${obData.paceKgPerWeek} kg/week</strong>${estWeeks ? ` · ~${estWeeks} weeks to goal` : ""}.</p>
-          </div>
-          <div class="bg-zinc-900 border-2 border-emerald-500/40 rounded-3xl p-6 text-center space-y-2">
-            <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Daily Calorie Target</p>
-            <p class="text-6xl font-black text-white tabular-nums">${t.cals.toLocaleString()}</p>
-            <p class="text-xs text-zinc-400">kcal per day</p>
-            ${t.hitFloor ? `<p class="text-[11px] text-amber-300 pt-1">Capped at safe minimum of ${t.minSafe.toLocaleString()} kcal/day.</p>` : ""}
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center">
-              <p class="text-[11px] font-bold uppercase text-zinc-400">Protein</p>
-              <p class="text-2xl font-black text-emerald-400 mt-1">${t.protein}g</p>
-            </div>
-            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center">
-              <p class="text-[11px] font-bold uppercase text-zinc-400">Water</p>
-              <p class="text-2xl font-black text-sky-400 mt-1">${t.waterL.toFixed(1)}L</p>
-            </div>
-          </div>`;
+        content.innerHTML = `<div><h2 class="text-3xl font-black text-white tracking-tight">Your custom plan</h2><p class="text-sm text-zinc-400 mt-1.5">Calculated for <strong>${obData.paceKgPerWeek} kg/week</strong>${estWeeks ? ` · ~${estWeeks} weeks to goal` : ""}.</p></div>
+          <div class="bg-zinc-900 border-2 border-emerald-500/40 rounded-3xl p-6 text-center space-y-2"><p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Daily Calorie Target</p><p class="text-6xl font-black text-white tabular-nums">${t.cals.toLocaleString()}</p><p class="text-xs text-zinc-400">kcal per day</p>${t.hitFloor ? `<p class="text-[11px] text-amber-300 pt-1">Capped at safe minimum of ${t.minSafe.toLocaleString()} kcal/day.</p>` : ""}</div>
+          <div class="grid grid-cols-2 gap-3"><div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center"><p class="text-[11px] font-bold uppercase text-zinc-400">Protein</p><p class="text-2xl font-black text-emerald-400 mt-1">${t.protein}g</p></div><div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center"><p class="text-[11px] font-bold uppercase text-zinc-400">Water</p><p class="text-2xl font-black text-sky-400 mt-1">${t.waterL.toFixed(1)}L</p></div></div>`;
       }
     }
 
     function prevObStep() { if (obStep > 1) { obStep--; renderObStep(); } }
-
     function nextObStep() {
-      if (obStep === 1) {
-        obData.name = (document.getElementById("wizName")?.value || "").trim() || "Friend";
-        obData.dob = document.getElementById("wizDob")?.value || "1993-01-01";
-      }
+      if (obStep === 1) { obData.name = (document.getElementById("wizName")?.value || "").trim() || "Friend"; obData.dob = document.getElementById("wizDob")?.value || "1993-01-01"; }
       if (obStep < 8) { obStep++; renderObStep(); return; }
-      const age = calcAgeFromDob(obData.dob);
-      const t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity, obData.paceKgPerWeek);
-      state.profileCreated = true;
-      state.name = obData.name;
-      state.dob = obData.dob;
-      state.age = age;
-      state.gender = obData.gender;
-      state.heightCm = obData.heightCm;
-      state.weightUnit = obData.weightUnit;
-      state.heightUnit = obData.heightUnit;
-      state.activity = obData.activity;
-      state.paceKgPerWeek = obData.paceKgPerWeek;
-      state.weights = [obData.weight];
-      state.goalWeight = obData.goalWeight;
-      state.calGoal = t.cals;
-      state.proteinGoal = t.protein;
-      state.waterGoal = Math.round(t.waterL * 1000);
-      state.lastDate = todayKey();
-      document.getElementById("onboardingModal").classList.add("hidden");
-      launchConfetti();
-      showToast("🚀 You're all set! Lock in.");
-      saveState();
+      const age = calcAgeFromDob(obData.dob), t = computeTargets(obData.gender, age, obData.heightCm, obData.weight, obData.activity, obData.paceKgPerWeek);
+      state.profileCreated = true; state.name = obData.name; state.dob = obData.dob; state.age = age; state.gender = obData.gender;
+      state.heightCm = obData.heightCm; state.weightUnit = obData.weightUnit; state.heightUnit = obData.heightUnit;
+      state.activity = obData.activity; state.paceKgPerWeek = obData.paceKgPerWeek; state.weights = [obData.weight];
+      state.goalWeight = obData.goalWeight; state.calGoal = t.cals; state.proteinGoal = t.protein; state.waterGoal = Math.round(t.waterL * 1000); state.lastDate = todayKey();
+      document.getElementById("onboardingModal").classList.add("hidden"); launchConfetti(); showToast("🚀 You're all set! Lock in."); saveState();
     }
 
     // ---- CORE APP LOGIC ----
     function showToast(msg) {
-      const el = document.getElementById("toastBanner");
-      el.textContent = msg;
-      el.classList.remove("hidden", "toast-anim");
-      void el.offsetWidth;
-      el.classList.add("toast-anim");
+      const el = document.getElementById("toastBanner"); el.textContent = msg;
+      el.classList.remove("hidden", "toast-anim"); void el.offsetWidth; el.classList.add("toast-anim");
       setTimeout(() => el.classList.add("hidden"), 2900);
     }
-
-    function popCard(id) {
-      const el = document.getElementById(id); if (!el) return;
-      el.classList.remove("goal-pop"); void el.offsetWidth; el.classList.add("goal-pop");
-    }
-
+    function popCard(id) { const el = document.getElementById(id); if (!el) return; el.classList.remove("goal-pop"); void el.offsetWidth; el.classList.add("goal-pop"); }
     function launchConfetti(colors = ["#10b981", "#38bdf8", "#facc15", "#f4f4f5"]) {
-      const canvas = document.getElementById("confettiCanvas");
-      const ctx = canvas.getContext("2d");
+      const canvas = document.getElementById("confettiCanvas"), ctx = canvas.getContext("2d");
       canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-      const pieces = Array.from({ length: 70 }, () => ({
-        x: canvas.width / 2 + (Math.random() - 0.5) * 140, y: canvas.height * 0.45,
-        vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 11 - 4,
-        size: Math.random() * 6 + 4, color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 12, life: 95
-      }));
+      const pieces = Array.from({ length: 70 }, () => ({ x: canvas.width / 2 + (Math.random() - 0.5) * 140, y: canvas.height * 0.45, vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 11 - 4, size: Math.random() * 6 + 4, color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 12, life: 95 }));
       function frame() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        let alive = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height); let alive = false;
         for (const p of pieces) {
-          if (p.life <= 0) continue; alive = true;
-          p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.rot += p.vrot; p.life--;
-          ctx.save(); ctx.globalAlpha = Math.max(0, p.life / 95);
-          ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+          if (p.life <= 0) continue; alive = true; p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.rot += p.vrot; p.life--;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life / 95); ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180); ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
         }
         if (alive) requestAnimationFrame(frame); else ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
       requestAnimationFrame(frame);
     }
-
     function renderWeightChart() {
-      const svg = document.getElementById("weightChart");
-      const weights = state.weights || [];
-      if (weights.length === 0) {
-        svg.innerHTML = `<text x="150" y="50" text-anchor="middle" fill="#71717a" font-size="11">Tap + Weigh-in to start your progress chart</text>`;
-        return;
-      }
-      const goal = state.goalWeight || 79;
-      const allVals = weights.concat([goal]);
-      const minV = Math.min(...allVals) - 1, maxV = Math.max(...allVals) + 1;
-      const span = Math.max(1, maxV - minV);
-      const padX = 18, padY = 14, w = 300 - padX * 2, h = 90 - padY * 2;
-      const yFor = (val) => padY + h - ((val - minV) / span) * h;
-      const xFor = (idx) => weights.length === 1 ? padX + w / 2 : padX + (idx / (weights.length - 1)) * w;
-      const goalY = yFor(goal);
-      let pathD = "", dots = "";
-      weights.forEach((val, i) => {
-        const x = xFor(i), y = yFor(val);
-        pathD += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
-        dots += `<circle cx="${x}" cy="${y}" r="3.5" fill="#10b981" stroke="#09090b" stroke-width="1.5" />`;
-      });
+      const svg = document.getElementById("weightChart"), weights = state.weights || [];
+      if (weights.length === 0) { svg.innerHTML = `<text x="150" y="50" text-anchor="middle" fill="#71717a" font-size="11">Tap + Weigh-in to start your progress chart</text>`; return; }
+      const goal = state.goalWeight || 79, allVals = weights.concat([goal]), minV = Math.min(...allVals) - 1, maxV = Math.max(...allVals) + 1, span = Math.max(1, maxV - minV);
+      const padX = 18, padY = 14, w = 300 - padX * 2, h = 90 - padY * 2, yFor = (val) => padY + h - ((val - minV) / span) * h, xFor = (idx) => weights.length === 1 ? padX + w / 2 : padX + (idx / (weights.length - 1)) * w;
+      const goalY = yFor(goal); let pathD = "", dots = "";
+      weights.forEach((val, i) => { const x = xFor(i), y = yFor(val); pathD += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`; dots += `<circle cx="${x}" cy="${y}" r="3.5" fill="#10b981" stroke="#09090b" stroke-width="1.5" />`; });
       const lastX = xFor(weights.length - 1), lastY = yFor(weights[weights.length - 1]);
-      svg.innerHTML = `
-        <line x1="${padX}" y1="${goalY}" x2="${300 - padX}" y2="${goalY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
-        <text x="${300 - padX}" y="${Math.max(10, goalY - 4)}" text-anchor="end" fill="#38bdf8" font-size="9" font-weight="bold">Goal ${formatWeight(goal, state.weightUnit)}</text>
-        ${weights.length > 1 ? `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />` : ""}
-        ${dots}
-        <text x="${lastX}" y="${Math.max(11, lastY - 8)}" text-anchor="middle" fill="#f4f4f5" font-size="9.5" font-weight="bold">${weights[weights.length - 1].toFixed(1)}</text>
-      `;
+      svg.innerHTML = `<line x1="${padX}" y1="${goalY}" x2="${300 - padX}" y2="${goalY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" /><text x="${300 - padX}" y="${Math.max(10, goalY - 4)}" text-anchor="end" fill="#38bdf8" font-size="9" font-weight="bold">Goal ${formatWeight(goal, state.weightUnit)}</text>${weights.length > 1 ? `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />` : ""}${dots}<text x="${lastX}" y="${Math.max(11, lastY - 8)}" text-anchor="middle" fill="#f4f4f5" font-size="9.5" font-weight="bold">${weights[weights.length - 1].toFixed(1)}</text>`;
     }
 
     function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
@@ -918,12 +762,8 @@
       const today = todayKey();
       if (!Array.isArray(state.activeDates)) state.activeDates = [];
       if (!state.activeDates.includes(today)) state.activeDates.push(today);
-      if (state.lastActiveDate !== today) {
-        state.streak = state.lastActiveDate === yesterdayKey() ? (state.streak || 0) + 1 : 1;
-        state.lastActiveDate = today;
-      }
+      if (state.lastActiveDate !== today) { state.streak = state.lastActiveDate === yesterdayKey() ? (state.streak || 0) + 1 : 1; state.lastActiveDate = today; }
     }
-
     function setMealTab(tab) { activeMealTab = tab; render(); }
     function selectLogCategory(cat) {
       selectedLogCategory = cat;
@@ -932,25 +772,19 @@
         btn.className = `log-cat-btn py-2 rounded-xl border transition ${active ? "bg-emerald-500 text-zinc-950 border-emerald-400" : "bg-zinc-950 text-zinc-400 border-zinc-800"}`;
       });
     }
-    function appendNote(text) {
-      const inp = document.getElementById("mealNote"), cur = inp.value.trim();
-      inp.value = cur ? `${cur}, ${text}` : text;
-    }
+    function appendNote(text) { const inp = document.getElementById("mealNote"), cur = inp.value.trim(); inp.value = cur ? `${cur}, ${text}` : text; }
     function saveState() { localStorage.setItem("cuttrack_state", JSON.stringify(state)); render(); }
 
     function render() {
       if (!state.profileCreated) openOnboarding();
-
       const eaten = Math.round(state.meals.reduce((s, m) => s + Number(m.calories || 0), 0));
       const protein = Math.round(state.meals.reduce((s, m) => s + Number(m.proteinGrams || 0), 0) * 10) / 10;
       const carbs = Math.round(state.meals.reduce((s, m) => s + Number(m.carbsGrams || 0), 0) * 10) / 10;
       const fat = Math.round(state.meals.reduce((s, m) => s + Number(m.fatGrams || 0), 0) * 10) / 10;
-      const remaining = Math.max(0, state.calGoal - eaten);
-      const calPct = Math.min(100, Math.round((eaten / state.calGoal) * 100));
+      const remaining = Math.max(0, state.calGoal - eaten), calPct = Math.min(100, Math.round((eaten / state.calGoal) * 100));
 
       const baseQuote = QUOTES[new Date().getDate() % QUOTES.length];
       document.getElementById("dailyQuote").textContent = state.name ? `${baseQuote}, ${state.name}.` : `${baseQuote}.`;
-
       document.getElementById("calsRemaining").textContent = remaining.toLocaleString();
       document.getElementById("calsSub").textContent = `${eaten.toLocaleString()} eaten · ${state.calGoal.toLocaleString()} goal`;
       document.getElementById("calPct").textContent = `${calPct}%`;
@@ -963,17 +797,14 @@
       document.getElementById("carbsTotal").textContent = `${carbs}g`;
       document.getElementById("fatTotal").textContent = `${fat}g`;
 
-      const wGoal = state.waterGoal || 3000;
-      const wPct = Math.min(100, Math.round((state.waterMl / wGoal) * 100));
+      const wGoal = state.waterGoal || 3000, wPct = Math.min(100, Math.round((state.waterMl / wGoal) * 100));
       document.getElementById("waterText").textContent = `${(state.waterMl / 1000).toFixed(2)}L / ${(wGoal / 1000).toFixed(1)}L${wPct >= 100 ? ' 💧' : ''}`;
       document.getElementById("waterBar").style.width = `${wPct}%`;
 
       if (state.weights.length > 0) {
         const latestW = state.weights[state.weights.length - 1];
         document.getElementById("weightSummary").textContent = `${formatWeight(latestW, state.weightUnit)} → ${formatWeight(state.goalWeight, state.weightUnit)} goal`;
-        document.getElementById("weightChange").textContent = state.weights.length >= 2
-          ? `${(latestW - state.weights[state.weights.length - 2]) > 0 ? "+" : ""}${(latestW - state.weights[state.weights.length - 2]).toFixed(1)} kg`
-          : "Starting weight logged";
+        document.getElementById("weightChange").textContent = state.weights.length >= 2 ? `${(latestW - state.weights[state.weights.length - 2]) > 0 ? "+" : ""}${(latestW - state.weights[state.weights.length - 2]).toFixed(1)} kg` : "Starting weight logged";
       } else {
         document.getElementById("weightSummary").textContent = `Tap + Weigh-in → ${formatWeight(state.goalWeight, state.weightUnit)} goal`;
         document.getElementById("weightChange").textContent = "—";
@@ -982,79 +813,37 @@
 
       document.getElementById("streakCount").textContent = state.streak || 0;
       document.getElementById("streakSub").textContent = state.streak > 0 ? "Keep logging daily to protect your streak" : "Log your first meal to start your streak";
-
-      const usedThisMonth = state.cheatDayUsedMonth === currentMonthKey();
-      const btn = document.getElementById("cheatDayBtn"), badge = document.getElementById("shieldBadge");
-      if (usedThisMonth) {
-        btn.textContent = "Used (0/1)"; btn.disabled = true;
-        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed";
-        badge.classList.remove("hidden");
-      } else {
-        btn.textContent = "Cheat Day (1/1)"; btn.disabled = false;
-        btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 transition";
-        badge.classList.add("hidden");
-      }
+      const usedThisMonth = state.cheatDayUsedMonth === currentMonthKey(), btn = document.getElementById("cheatDayBtn"), badge = document.getElementById("shieldBadge");
+      if (usedThisMonth) { btn.textContent = "Used (0/1)"; btn.disabled = true; btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed"; badge.classList.remove("hidden"); }
+      else { btn.textContent = "Cheat Day (1/1)"; btn.disabled = false; btn.className = "text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 transition"; badge.classList.add("hidden"); }
 
       const dayLabels = ["S", "M", "T", "W", "T", "F", "S"], activeSet = new Set(state.activeDates || []);
       let stripHtml = "";
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        stripHtml += `<div class="py-1.5 rounded-lg text-[10px] font-bold ${activeSet.has(key) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${dayLabels[d.getDay()]}</div>`;
-      }
+      for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; stripHtml += `<div class="py-1.5 rounded-lg text-[10px] font-bold ${activeSet.has(key) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-950 text-zinc-600 border border-zinc-800'}">${dayLabels[d.getDay()]}</div>`; }
       document.getElementById("weekStrip").innerHTML = stripHtml;
 
       const favSection = document.getElementById("favSection");
       if (state.favorites && state.favorites.length > 0) {
         favSection.classList.remove("hidden");
-        document.getElementById("favList").innerHTML = state.favorites.map((f, i) => `
-          <button onclick="quickAddFav(${i})" class="shrink-0 bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 active:scale-95 transition rounded-xl px-3 py-2 text-left">
-            <p class="text-xs font-semibold text-white whitespace-nowrap">${f.mealName}</p>
-            <p class="text-[10px] text-zinc-400">${f.calories} kcal · <span class="text-emerald-400">${f.proteinGrams}g P</span></p>
-          </button>`).join("");
-      } else { favSection.classList.add("hidden"); }
+        document.getElementById("favList").innerHTML = state.favorites.map((f, i) => `<button onclick="quickAddFav(${i})" class="shrink-0 bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 active:scale-95 transition rounded-xl px-3 py-2 text-left"><p class="text-xs font-semibold text-white whitespace-nowrap">${f.mealName}</p><p class="text-[10px] text-zinc-400">${f.calories} kcal · <span class="text-emerald-400">${f.proteinGrams}g P</span></p></button>`).join("");
+      } else favSection.classList.add("hidden");
 
-      document.querySelectorAll(".meal-tab").forEach(t => {
-        t.className = `meal-tab py-1.5 rounded-lg transition ${t.dataset.tab === activeMealTab ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"}`;
-      });
-
-      const filtered = state.meals.map((m, idx) => ({ m, idx }))
-        .filter(({ m }) => activeMealTab === "all" || (m.category || "snacks") === activeMealTab);
-
+      document.querySelectorAll(".meal-tab").forEach(t => { t.className = `meal-tab py-1.5 rounded-lg transition ${t.dataset.tab === activeMealTab ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"}`; });
+      const filtered = state.meals.map((m, idx) => ({ m, idx })).filter(({ m }) => activeMealTab === "all" || (m.category || "snacks") === activeMealTab);
       const mealList = document.getElementById("mealList");
-      if (filtered.length === 0) {
-        mealList.innerHTML = `<p class="py-4 text-center text-zinc-500">No items logged${activeMealTab !== "all" ? ` in ${activeMealTab}` : ""} yet.</p>`;
-      } else {
+      if (filtered.length === 0) mealList.innerHTML = `<p class="py-4 text-center text-zinc-500">No items logged${activeMealTab !== "all" ? ` in ${activeMealTab}` : ""} yet.</p>`;
+      else {
         mealList.innerHTML = filtered.map(({ m, idx }) => {
           const cfText = (m.carbsGrams || m.fatGrams) ? ` · <span class="text-amber-300">${m.carbsGrams || 0}g C</span> · <span class="text-rose-300">${m.fatGrams || 0}g F</span>` : "";
           const catBadge = activeMealTab === "all" && m.category ? `<span class="text-[9px] uppercase font-bold text-zinc-500 mr-1.5">${m.category}</span>` : "";
-          return `
-          <div class="flex items-center gap-2 bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 transition rounded-xl px-3 py-2.5">
-            <button onclick="openEditMealModal(${idx})" class="flex-1 text-left flex items-center justify-between active:scale-[0.99] transition">
-              <div class="pr-2">
-                <p class="font-semibold text-white text-xs">${catBadge}${m.mealName}</p>
-                <p class="text-[11px] text-zinc-400">${m.shortTip || "Tap to adjust portion or view breakdown"}</p>
-              </div>
-              <div class="text-right shrink-0">
-                <p class="font-bold text-white text-xs">${m.calories} kcal</p>
-                <p class="text-[10px] text-emerald-400">${m.proteinGrams}g P${cfText}</p>
-              </div>
-            </button>
-            <button onclick="quickDeleteMeal(${idx})" class="shrink-0 w-7 h-7 rounded-lg bg-zinc-900 hover:bg-red-500/20 text-zinc-500 hover:text-red-400 border border-zinc-800 flex items-center justify-center text-sm active:scale-90 transition">×</button>
-          </div>`;
+          const qtyBadge = m.quantity && m.quantity > 1 ? `<span class="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 px-1.5 py-0.5 rounded ml-1">${m.quantity}x</span>` : "";
+          return `<div class="flex items-center gap-2 bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-600 transition rounded-xl px-3 py-2.5"><button onclick="openEditMealModal(${idx})" class="flex-1 text-left flex items-center justify-between active:scale-[0.99] transition"><div class="pr-2"><p class="font-semibold text-white text-xs">${catBadge}${m.mealName}${qtyBadge}</p><p class="text-[11px] text-zinc-400">${m.shortTip || "Tap to adjust quantity"}</p></div><div class="text-right shrink-0"><p class="font-bold text-white text-xs">${m.calories} kcal</p><p class="text-[10px] text-emerald-400">${m.proteinGrams}g P${cfText}</p></div></button><button onclick="quickDeleteMeal(${idx})" class="shrink-0 w-7 h-7 rounded-lg bg-zinc-900 hover:bg-red-500/20 text-zinc-500 hover:text-red-400 border border-zinc-800 flex items-center justify-center text-sm active:scale-90 transition">×</button></div>`;
         }).join("");
       }
 
       const doneBtn = document.getElementById("doneEatingBtn"), doneNote = document.getElementById("doneEatingNote");
-      if (state.dayCompleted) {
-        doneBtn.textContent = "Reopen Today's Log";
-        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 active:scale-95 transition";
-        doneNote.classList.remove("hidden");
-      } else {
-        doneBtn.textContent = "✓ Done Eating for Today";
-        doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 active:scale-95 transition";
-        doneNote.classList.add("hidden");
-      }
+      if (state.dayCompleted) { doneBtn.textContent = "Reopen Today's Log"; doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 active:scale-95 transition"; doneNote.classList.remove("hidden"); }
+      else { doneBtn.textContent = "✓ Done Eating for Today"; doneBtn.className = "w-full py-2.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 active:scale-95 transition"; doneNote.classList.add("hidden"); }
     }
 
     function quickDeleteMeal(idx) { state.meals.splice(idx, 1); saveState(); showToast("Deleted"); }
@@ -1074,10 +863,21 @@
       saveState();
     }
 
+    // ---- QUANTITY COUNTER IN EDIT MEAL ----
     function openEditMealModal(idx) {
       editingMealIndex = idx;
       const m = state.meals[idx];
-      baseEditValues = { calories: Number(m.calories) || 0, proteinGrams: Number(m.proteinGrams) || 0, carbsGrams: Number(m.carbsGrams) || 0, fatGrams: Number(m.fatGrams) || 0 };
+      editQty = detectQuantityFromMeal(m);
+      unitValues = {
+        calories: (Number(m.calories) || 0) / editQty,
+        proteinGrams: (Number(m.proteinGrams) || 0) / editQty,
+        carbsGrams: (Number(m.carbsGrams) || 0) / editQty,
+        fatGrams: (Number(m.fatGrams) || 0) / editQty
+      };
+
+      document.getElementById("editQtyInput").value = editQty;
+      document.getElementById("qtyUnitHint").textContent = `${Math.round(unitValues.calories)} kcal each`;
+
       const conf = document.getElementById("editConfidenceBadge");
       if (m.confidence) {
         conf.classList.remove("hidden");
@@ -1094,31 +894,41 @@
         ).join("");
       } else bdWrap.classList.add("hidden");
 
-      document.getElementById("customPortionPct").value = "";
       document.getElementById("editMealName").value = m.mealName;
       document.getElementById("editMealCategory").value = m.category || "snacks";
-      document.getElementById("editMealCals").value = baseEditValues.calories;
-      document.getElementById("editMealProtein").value = baseEditValues.proteinGrams;
-      document.getElementById("editMealCarbs").value = baseEditValues.carbsGrams;
-      document.getElementById("editMealFat").value = baseEditValues.fatGrams;
+      document.getElementById("editMealCals").value = Math.round(Number(m.calories) || 0);
+      document.getElementById("editMealProtein").value = Math.round((Number(m.proteinGrams) || 0) * 10) / 10;
+      document.getElementById("editMealCarbs").value = Math.round((Number(m.carbsGrams) || 0) * 10) / 10;
+      document.getElementById("editMealFat").value = Math.round((Number(m.fatGrams) || 0) * 10) / 10;
       document.getElementById("editMealModal").classList.remove("hidden");
     }
 
-    function scaleEditingMeal(factor) {
-      if (!baseEditValues) return;
-      document.getElementById("editMealCals").value = Math.round(baseEditValues.calories * factor);
-      document.getElementById("editMealProtein").value = Math.round(baseEditValues.proteinGrams * factor * 10) / 10;
-      document.getElementById("editMealCarbs").value = Math.round(baseEditValues.carbsGrams * factor * 10) / 10;
-      document.getElementById("editMealFat").value = Math.round(baseEditValues.fatGrams * factor * 10) / 10;
-      showToast(`Scaled to ${Math.round(factor * 100)}%`);
+    function applyQtyToFields() {
+      if (!unitValues) return;
+      document.getElementById("editQtyInput").value = editQty;
+      document.getElementById("editMealCals").value = Math.round(unitValues.calories * editQty);
+      document.getElementById("editMealProtein").value = Math.round(unitValues.proteinGrams * editQty * 10) / 10;
+      document.getElementById("editMealCarbs").value = Math.round(unitValues.carbsGrams * editQty * 10) / 10;
+      document.getElementById("editMealFat").value = Math.round(unitValues.fatGrams * editQty * 10) / 10;
     }
-    function applyCustomPortionPct() { const pct = parseFloat(document.getElementById("customPortionPct").value); if (!isNaN(pct) && pct > 0) scaleEditingMeal(pct / 100); }
+
+    function stepEditQty(delta) {
+      editQty = Math.max(1, editQty + delta);
+      applyQtyToFields();
+    }
+
+    function setEditQty(val) {
+      const n = parseInt(val, 10);
+      if (!isNaN(n) && n >= 1) { editQty = n; applyQtyToFields(); }
+    }
+
     function closeEditMealModal() { document.getElementById("editMealModal").classList.add("hidden"); }
     function saveEditingMeal() {
       if (editingMealIndex === null) return;
       const m = state.meals[editingMealIndex];
       m.mealName = document.getElementById("editMealName").value.trim() || "Meal";
       m.category = document.getElementById("editMealCategory").value;
+      m.quantity = editQty;
       m.calories = Math.round(Number(document.getElementById("editMealCals").value) || 0);
       m.proteinGrams = Math.round((Number(document.getElementById("editMealProtein").value) || 0) * 10) / 10;
       m.carbsGrams = Math.round((Number(document.getElementById("editMealCarbs").value) || 0) * 10) / 10;
@@ -1131,6 +941,7 @@
       const m = {
         mealName: document.getElementById("editMealName").value.trim() || "Saved Meal",
         category: document.getElementById("editMealCategory").value,
+        quantity: editQty,
         calories: Math.round(Number(document.getElementById("editMealCals").value) || 0),
         proteinGrams: Math.round((Number(document.getElementById("editMealProtein").value) || 0) * 10) / 10,
         carbsGrams: Math.round((Number(document.getElementById("editMealCarbs").value) || 0) * 10) / 10,
@@ -1155,10 +966,7 @@
       const list = document.getElementById("historyList"), keys = Object.keys(state.history || {}).sort().reverse();
       list.innerHTML = keys.length === 0 ? `<p class="text-center text-zinc-500 py-4">No archived days yet.</p>` : keys.map(k => {
         const d = state.history[k];
-        return `<div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5">
-          <div><p class="font-semibold text-white">${k} ${d.cheatDay ? '🛡️' : ''}</p><p class="text-[11px] text-zinc-400">${d.mealCount} meals · ${(d.waterMl / 1000).toFixed(1)}L water</p></div>
-          <div class="text-right"><p class="font-bold text-white">${d.calories} kcal</p><p class="text-[10px] text-emerald-400">${d.protein}g P · ${d.carbs || 0}g C · ${d.fat || 0}g F</p></div>
-        </div>`;
+        return `<div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5"><div><p class="font-semibold text-white">${k} ${d.cheatDay ? '🛡️' : ''}</p><p class="text-[11px] text-zinc-400">${d.mealCount} meals · ${(d.waterMl / 1000).toFixed(1)}L water</p></div><div class="text-right"><p class="font-bold text-white">${d.calories} kcal</p><p class="text-[10px] text-emerald-400">${d.protein}g P · ${d.carbs || 0}g C · ${d.fat || 0}g F</p></div></div>`;
       }).join("");
       document.getElementById("historyModal").classList.remove("hidden");
     }
@@ -1172,10 +980,7 @@
     function importBackup(event) {
       const file = event.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
-        try { state = Object.assign({}, DEFAULT_STATE, JSON.parse(e.target.result)); saveState(); showToast("✅ Backup restored!"); closeSettings(); }
-        catch { alert("Invalid backup file."); }
-      };
+      reader.onload = (e) => { try { state = Object.assign({}, DEFAULT_STATE, JSON.parse(e.target.result)); saveState(); showToast("✅ Backup restored!"); closeSettings(); } catch { alert("Invalid backup file."); } };
       reader.readAsText(file);
     }
 
@@ -1199,10 +1004,7 @@
         const imgObj = new Image();
         imgObj.onload = () => {
           const maxDim = 1280; let w = imgObj.width, h = imgObj.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-          }
+          if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; } else { w = Math.round((w * maxDim) / h); h = maxDim; } }
           const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
           canvas.getContext("2d").drawImage(imgObj, 0, 0, w, h);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
@@ -1240,7 +1042,10 @@
       try {
         const result = await analyzeMealWithGemini(pendingImageBase64, pendingMimeType, note);
         if (result.isFood === false) { status.textContent = `⚠️ ${result.reason || "No food or drink detected."}`; showToast("⚠️ Not food — nothing logged"); return; }
-        result.category = selectedLogCategory; state.meals.unshift(result);
+        result.category = selectedLogCategory;
+        const noteCount = note.match(/(\d+)/);
+        if (noteCount && !/g|ml|tbsp|tsp|oz/i.test(note)) result.quantity = Math.max(1, parseInt(noteCount[1], 10));
+        state.meals.unshift(result);
         recordDailyActivity(); saveState(); closeMealModal(); checkProteinCelebration(prevProtein);
       } catch (err) {
         status.textContent = `❌ Error: ${err.message}`; showToast("❌ Analysis failed — nothing logged");
@@ -1266,28 +1071,13 @@
     }
     function closeSettings() { document.getElementById("settingsModal").classList.add("hidden"); }
     function recalcFromSettings() {
-      const g = document.getElementById("setGender").value;
-      const a = Number(document.getElementById("setAge").value) || 30;
-      const h = Number(document.getElementById("setHeight").value) || 175;
-      const act = parseFloat(document.getElementById("setActivity").value) || 1.55;
-      const pace = parseFloat(document.getElementById("setPace").value) || 0.5;
-      const w = state.weights.length ? state.weights[state.weights.length - 1] : 89.2;
+      const g = document.getElementById("setGender").value, a = Number(document.getElementById("setAge").value) || 30, h = Number(document.getElementById("setHeight").value) || 175, act = parseFloat(document.getElementById("setActivity").value) || 1.55, pace = parseFloat(document.getElementById("setPace").value) || 0.5, w = state.weights.length ? state.weights[state.weights.length - 1] : 89.2;
       const t = computeTargets(g, a, h, w, act, pace);
-      document.getElementById("setCals").value = t.cals;
-      document.getElementById("setProtein").value = t.protein;
+      document.getElementById("setCals").value = t.cals; document.getElementById("setProtein").value = t.protein;
     }
     function saveSettings() {
-      state.name = document.getElementById("setName").value.trim() || state.name;
-      state.gender = document.getElementById("setGender").value;
-      state.age = Number(document.getElementById("setAge").value) || 30;
-      state.heightCm = Number(document.getElementById("setHeight").value) || 175;
-      state.activity = parseFloat(document.getElementById("setActivity").value) || 1.55;
-      state.paceKgPerWeek = parseFloat(document.getElementById("setPace").value) || 0.5;
-      state.calGoal = Number(document.getElementById("setCals").value) || 2100;
-      state.proteinGoal = Number(document.getElementById("setProtein").value) || 160;
-      const waterL = parseFloat(document.getElementById("setWater").value);
-      state.waterGoal = !isNaN(waterL) && waterL >= 0.5 ? Math.round(waterL * 1000) : 3000;
-      state.goalWeight = parseFloat(document.getElementById("setGoalWeight").value) || 79.0;
+      state.name = document.getElementById("setName").value.trim() || state.name; state.gender = document.getElementById("setGender").value; state.age = Number(document.getElementById("setAge").value) || 30; state.heightCm = Number(document.getElementById("setHeight").value) || 175; state.activity = parseFloat(document.getElementById("setActivity").value) || 1.55; state.paceKgPerWeek = parseFloat(document.getElementById("setPace").value) || 0.5; state.calGoal = Number(document.getElementById("setCals").value) || 2100; state.proteinGoal = Number(document.getElementById("setProtein").value) || 160;
+      const waterL = parseFloat(document.getElementById("setWater").value); state.waterGoal = !isNaN(waterL) && waterL >= 0.5 ? Math.round(waterL * 1000) : 3000; state.goalWeight = parseFloat(document.getElementById("setGoalWeight").value) || 79.0;
       saveState(); closeSettings();
     }
 
